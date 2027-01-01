@@ -42,6 +42,12 @@ function BE.ControllerBriefingMenu:show()
 			end
 		},
 		{
+			text = managers.localization:text("bm_menu_masks"),
+			callback = function()
+				BE.ControllerOutfit:open_masks()
+			end
+		},
+		{
 			text = managers.localization:text("bbm_weapon_modifications"),
 			callback = function()
 				BE.ControllerWeaponModification:show_weapon_choice()

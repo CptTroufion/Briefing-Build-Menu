@@ -2,6 +2,7 @@ local mod_path = ModPath
 
 dofile(mod_path .. "lua/core/bootstrap.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/outfit/service_outfit_menu.lua")
+dofile(BriefingEnhanced.ModPath .. "lua/outfit/controller_outfit.lua")
 
 local BE = BriefingEnhanced
 local Service = BE.ServiceOutfitMenu
@@ -18,4 +19,9 @@ if not BE.HookOutfit.installed then
 	Hooks:PostHook(BlackMarketGui, "populate_gloves", "BriefingBuildMenu_BlackMarketGui_populate_gloves", function(_, data)
 		Service:remove_unsafe_actions(data, { "hnd_preview", "hnd_customize" })
 	end)
+
+	Hooks:PostHook(BlackMarketGui, "populate_masks_new", "BriefingBuildMenu_BlackMarketGui_populate_masks_new", function(_, data)
+		Service:retain_mask_actions(data)
+	end)
+
 end

@@ -8,7 +8,7 @@ BE.ControllerOutfit = BE.ControllerOutfit or {}
 local PLAYER_STYLES_TAB = 1
 local GLOVES_TAB = 2
 
-function BE.ControllerOutfit:open_tab(selected_tab)
+function BE.ControllerOutfit:open_node_data(node_data)
 	if BE.StateBriefingSession:is_open() then
 		return false
 	end
@@ -26,7 +26,6 @@ function BE.ControllerOutfit:open_tab(selected_tab)
 		return false
 	end
 
-	local node_data = Service:create_node_data(selected_tab)
 	local success, error_message = pcall(managers.menu.open_node, managers.menu, "loadout", { node_data })
 
 	if not success then
@@ -43,10 +42,18 @@ function BE.ControllerOutfit:open_tab(selected_tab)
 	return true
 end
 
+function BE.ControllerOutfit:open_tab(selected_tab)
+	return self:open_node_data(Service:create_node_data(selected_tab))
+end
+
 function BE.ControllerOutfit:open_player_styles()
 	return self:open_tab(PLAYER_STYLES_TAB)
 end
 
 function BE.ControllerOutfit:open_gloves()
 	return self:open_tab(GLOVES_TAB)
+end
+
+function BE.ControllerOutfit:open_masks()
+	return self:open_node_data(Service:create_mask_node_data())
 end

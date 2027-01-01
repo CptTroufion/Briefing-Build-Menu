@@ -1498,3 +1498,7 @@ Les tests en jeu restent obligatoires : les contrôles statiques ne reproduisent
 ## Fix invalid weapon workshop colors
 
 Use the vanilla friend_color with a text fallback. No setting, dependency or transaction change. Palette checks use the real vanilla key.
+
+## Add briefing mask selection
+
+BUILD now opens paginated owned masks in equip-only mode. Purchases, sales and 3D previews remain in the regular BlackMarket. No optional dependency or new setting.
