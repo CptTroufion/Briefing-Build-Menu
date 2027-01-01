@@ -80,7 +80,7 @@ function Component:_rebuild()
 	self._selected_index = math.clamp(self._selected_index, 1, math.max(1, #parts))
 	self._page_count = math.max(1, math.ceil(#parts / layout.page_size))
 	self._page = math.clamp(math.ceil(self._selected_index / layout.page_size), 1, self._page_count)
-	local footer_top = height - 70
+	local footer_top = self:_draw_footer(margin, width, height)
 	local title = self._panel:text({
 		text = managers.localization:text("bbm_blackmarket_title", {
 			WEAPON = upper(self._data.weapon.name)
@@ -222,50 +222,6 @@ function Component:_rebuild()
 			self._cells[part_index] = cell
 		end
 	end
-
-	local page_count = self._page_count
-	self._previous_page_button = self._panel:text({
-		text = managers.localization:text("bbm_previous_page"),
-		font = FONT,
-		font_size = 18,
-		color = self._page > 1 and COLORS.button_stage_3 or Color(0.35, 1, 1, 1),
-		x = margin,
-		y = height - 38
-	})
-	fit_text(self._previous_page_button)
-
-	local page = self._panel:text({
-		text = managers.localization:text("bbm_page", {
-			CURRENT = self._page,
-			TOTAL = page_count
-		}),
-		font = FONT,
-		font_size = 18,
-		color = COLORS.text,
-		x = self._previous_page_button:right() + 18,
-		y = height - 38
-	})
-	fit_text(page)
-
-	self._next_page_button = self._panel:text({
-		text = managers.localization:text("bbm_next_page"),
-		font = FONT,
-		font_size = 18,
-		color = self._page < page_count and COLORS.button_stage_3 or Color(0.35, 1, 1, 1),
-		x = page:right() + 18,
-		y = height - 38
-	})
-	fit_text(self._next_page_button)
-
-	local cash = self._panel:text({
-		text = managers.experience:cash_string(managers.money:total()),
-		font = FONT,
-		font_size = 18,
-		color = (COLORS.friend_color or COLORS.text),
-		x = self._next_page_button:right() + 30,
-		y = height - 38
-	})
-	fit_text(cash)
 
 	local stats_height = math.max(0, tabs_top - stats_top - 12)
 	self:_draw_part_details(margin, stats_top, grid_width, stats_height)

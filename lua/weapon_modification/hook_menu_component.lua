@@ -6,9 +6,12 @@ local BE = BriefingEnhanced
 local component_id = BE.ConstantsBriefingEnhanced.WEAPON_COMPONENT
 
 function MenuComponentManager:create_be_component_weapon_modification(node)
-	self:close_be_component_weapon_modification()
+	if self._be_component_weapon_modification or self._bbm_weapon_modifications then
+		self:close_be_component_weapon_modification(true)
+	end
 
 	if not BE.ComponentWeaponModification then
+		BE.StateBriefingSession:finish("weapon_modifications")
 		BE.ServiceDialog:show_error("bbm_open_error", "Weapon modifications UI is not loaded.")
 		return
 	end
@@ -19,10 +22,28 @@ function MenuComponentManager:create_be_component_weapon_modification(node)
 		node
 	)
 	self._bbm_weapon_modifications = self._be_component_weapon_modification
+	if self._be_component_weapon_modification._closed then
+		self._be_component_weapon_modification = nil
+		self._bbm_weapon_modifications = nil
+		BE.StateBriefingSession:finish("weapon_modifications")
+		return
+	end
 	self:register_component(component_id, self._be_component_weapon_modification)
 end
 
-function MenuComponentManager:close_be_component_weapon_modification()
+if not BE.weapon_presentation_hooks_installed then
+	BE.weapon_presentation_hooks_installed = true
+	Hooks:PreHook(MenuComponentManager, "set_active_components", "BriefingEnhanced_RestoreWeaponPresentation", function(manager)
+		local component = manager._be_component_weapon_modification
+		if component then component:restore_presentation() end
+	end)
+	Hooks:PostHook(MenuComponentManager, "set_active_components", "BriefingEnhanced_ApplyWeaponPresentation", function(manager)
+		local component = manager._be_component_weapon_modification
+		if component then component:apply_presentation() end
+	end)
+end
+
+function MenuComponentManager:close_be_component_weapon_modification(preserve_session)
 	local component = self._be_component_weapon_modification or self._bbm_weapon_modifications
 
 	if component then
@@ -32,7 +53,9 @@ function MenuComponentManager:close_be_component_weapon_modification()
 		self._bbm_weapon_modifications = nil
 	end
 
-	if BE.StateBriefingSession:current_screen() == "weapon_modifications" then
+	-- Native callbacks are invoked with ':' and pass their callback table here.
+	-- Only our explicit boolean true denotes an internal reconstruction.
+	if preserve_session ~= true and BE.StateBriefingSession:current_screen() == "weapon_modifications" then
 		BE.StateBriefingSession:finish("weapon_modifications")
 	end
 end

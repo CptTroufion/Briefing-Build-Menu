@@ -34,6 +34,16 @@ function BE.StateBriefingSession:begin(screen_name)
 		previous_outfit_block = Global.block_update_outfit_information,
 		previous_backdrop_visible = backdrop_panel and backdrop_panel:visible()
 	}
+	if screen_name == "weapon_modifications" then
+		local gui = managers.menu_component and managers.menu_component._mission_briefing_gui
+		self._session.briefing_gui = gui
+		self._session.briefing_enabled = gui and gui._enabled
+		self._session.briefing_alpha = {}
+		for _, panel in pairs({ gui and gui._panel, gui and gui._fullscreen_panel }) do
+			if alive(panel) then self._session.briefing_alpha[panel] = panel:alpha() end
+		end
+		self._session.backdrop_panel = backdrop_panel
+	end
 	BE.opened_from_briefing = screen_name
 	Global.block_update_outfit_information = true
 

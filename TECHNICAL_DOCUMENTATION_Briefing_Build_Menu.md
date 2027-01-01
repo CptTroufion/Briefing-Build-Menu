@@ -1534,3 +1534,7 @@ Use Briefing Background also covers weapon inventories, outfits, gloves, masks a
 ## Support MultipleWeaponModRows in briefing workshop
 
 When MultipleWeaponModRows is enabled and initialized, the workshop reads its rows, columns and item height. Invalid or unavailable options fall back to seven columns and one row. Rendering and navigation share the same effective layout; dense grids fit the available area. No 3D workshop or third-party settings write.
+
+## Improve briefing weapon workshop navigation
+
+BACK returns through the normal briefing navigation; Escape remains available. With the background hidden, larger pagination, cash/coins/level and repositioned chat share a reserved footer. HUD hover colors match, hidden chat stays hidden, and native close releases session guards. Existing transactions and optional integrations are preserved.
