@@ -1506,3 +1506,7 @@ BUILD now opens paginated owned masks in equip-only mode. Purchases, sales and 3
 ## Add briefing outfit variation selection
 
 Use Customize on a briefing outfit to equip its unlocked variants and colors. Routing is limited to this mod; 3D previews stay disabled. Native registered variations need no new dependency.
+
+## Add briefing background setting
+
+Mod Options > Briefing Enhanced > Use Briefing Background controls Skills and Perk Decks. Enabled by default; stored in SavePath/briefing_enhanced.json. Previous visibility is restored when leaving. Requires SuperBLT only.

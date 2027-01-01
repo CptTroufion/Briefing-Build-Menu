@@ -45,15 +45,17 @@ function BE.FactoryBriefingNode:ensure_all()
 		return false
 	end
 
-	self:ensure(menu, Constants.NODE_NAMES.skill_tree, {
+	local skill_tree_node = self:ensure(menu, Constants.NODE_NAMES.skill_tree, {
 		menu_components = "skilltree_new",
 		topic_id = "bbm_skilltree"
 	})
+	skill_tree_node:parameters().scene_state = nil
 
 	local perk_deck_node = self:ensure(menu, Constants.NODE_NAMES.perk_deck, {
 		menu_components = "skilltree",
 		topic_id = "menu_specialization"
 	})
+	perk_deck_node:parameters().scene_state = nil
 	perk_deck_node:parameters().menu_component_data = {
 		hide_skilltree = true
 	}

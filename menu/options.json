@@ -1,0 +1,17 @@
+{
+	"menu_id": "briefing_enhanced_options",
+	"parent_menu_id": "blt_options",
+	"title": "bbm_options_title",
+	"description": "bbm_options_description",
+	"items": [
+		{
+			"type": "toggle",
+			"id": "briefing_enhanced_use_briefing_background",
+			"title": "bbm_option_briefing_background_title",
+			"description": "bbm_option_briefing_background_description",
+			"callback": "briefing_enhanced_set_briefing_background",
+			"value": "use_briefing_background",
+			"default_value": true
+		}
+	]
+}

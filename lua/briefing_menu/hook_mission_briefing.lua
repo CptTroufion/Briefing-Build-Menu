@@ -39,9 +39,10 @@ if not BE.HookMissionBriefing.installed then
 			gui._fullscreen_panel:set_alpha(0)
 		end
 
+		local keep_background = BE.ServiceSettings:use_briefing_background()
 		local briefing_hud = managers.hud and managers.hud._hud_mission_briefing
 
-		if briefing_hud and briefing_hud._backdrop then
+		if not keep_background and briefing_hud and briefing_hud._backdrop then
 			briefing_hud._backdrop:hide()
 		end
 	end)

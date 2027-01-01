@@ -42,6 +42,10 @@ Hooks:Add("LocalizationManagerPostInit", "BriefingBuildMenu_LocalizationManagerP
 		bbm_open_error = "The requested screen could not be opened:\n$ERROR",
 		bbm_weapon_error = "The weapon could not be found for category '$ERROR'.",
 		bbm_weapon_transaction_error = "The weapon modification '$ERROR' could not be applied. The current blueprint was left unchanged or rejected by the game.",
-		bbm_builder_error = "PD2Builder loader could not complete the operation:\n$ERROR"
+		bbm_builder_error = "PD2Builder loader could not complete the operation:\n$ERROR",
+		bbm_options_title = "BRIEFING ENHANCED",
+		bbm_options_description = "Configure Briefing Enhanced.",
+		bbm_option_briefing_background_title = "USE BRIEFING BACKGROUND",
+		bbm_option_briefing_background_description = "Keep the briefing background behind Skills and Perk Decks. Disable to hide it behind these screens."
 	})
 end)

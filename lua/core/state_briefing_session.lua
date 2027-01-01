@@ -26,9 +26,13 @@ function BE.StateBriefingSession:begin(screen_name)
 		return false
 	end
 
+	local briefing_hud = managers.hud and managers.hud._hud_mission_briefing
+	local backdrop = briefing_hud and briefing_hud._backdrop
+	local backdrop_panel = backdrop and backdrop._panel
 	self._session = {
 		screen = screen_name,
-		previous_outfit_block = Global.block_update_outfit_information
+		previous_outfit_block = Global.block_update_outfit_information,
+		previous_backdrop_visible = backdrop_panel and backdrop_panel:visible()
 	}
 	BE.opened_from_briefing = screen_name
 	Global.block_update_outfit_information = true
@@ -66,14 +70,21 @@ function BE.StateBriefingSession:reset(expected_screen)
 end
 
 function BE.StateBriefingSession:finish(screen_name)
+	local session = self._session
+
 	if not self:reset(screen_name) then
 		return false
 	end
 
 	local briefing_hud = managers.hud and managers.hud._hud_mission_briefing
 
-	if briefing_hud and briefing_hud._backdrop then
-		briefing_hud._backdrop:show()
+	if briefing_hud and briefing_hud._backdrop and session
+		and (not session.backdrop_panel or briefing_hud._backdrop._panel == session.backdrop_panel) then
+		if session.previous_backdrop_visible == true then
+			briefing_hud._backdrop:show()
+		elseif session.previous_backdrop_visible == false then
+			briefing_hud._backdrop:hide()
+		end
 	end
 
 	BE.ServiceOutfit:update()
