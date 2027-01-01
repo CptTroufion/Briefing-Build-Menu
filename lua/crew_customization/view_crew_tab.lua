@@ -55,10 +55,13 @@ function ViewCrewTab:refresh()
 	})
 	local table_top = summary_height + title_height
 	local header_height = math.ceil(font_size * 1.6)
-	local show_warning = Network and not Network:is_server()
+	local show_warning = not BE.ServiceCrewCharacters:can_edit()
 	local warning_height = show_warning and font_size * 2 or 0
 	local caption_height = font_size * 1.3
 	local footer_height = caption_height + warning_height
+	local sync = BE.ServiceCrewCharacterSync
+	self._character_generation = sync.generation
+	self._character_revision = sync.last_revision
 	local label_width = math.min(grid:w() * 0.16, font_size * 5)
 	local gap = 5
 	local cell_width = (grid:w() - label_width - gap * #crew.categories) / #crew.categories
@@ -132,7 +135,7 @@ function ViewCrewTab:refresh()
 		add_text(grid, {
 			y = grid:h() - warning_height, w = grid:w(), h = warning_height,
 			font_size = math.min(font_size * 0.7, grid:w() / 30),
-			wrap = true, word_wrap = true, text = managers.localization:text("bbm_crew_intro")
+			wrap = true, word_wrap = true, text = managers.localization:text("bbm_crew_character_host_only")
 		})
 	end
 	self:set_focus(self._context.be_crew_slot or 1, self._context.be_crew_column or 1)
@@ -225,7 +228,7 @@ function ViewCrewTab.attach(gui)
 		tab:reduce_to_small_font()
 	end
 	local font_size = tweak_data.menu.pd2_small_font_size
-	local warning_lines = Network and not Network:is_server() and 2 or 0
+	local warning_lines = BE.ServiceCrewCharacters:can_edit() and 0 or 2
 	local title_height = math.ceil(font_size * 0.95) + 4
 	local minimum_height = font_size * (2.55 + 1.6 + 1.3 + warning_lines + 2.25) + 22 + title_height
 	if tab._tab_text:right() > right or tab:panel():h() < minimum_height

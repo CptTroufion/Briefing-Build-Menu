@@ -9,7 +9,7 @@ local function text(id, macros)
 end
 
 local function crew_intro()
-	return text("bbm_crew_intro")
+	return text(BE.ServiceCrewCharacters:can_edit() and "bbm_crew_intro" or "bbm_crew_character_host_only")
 end
 
 local function add_back(options, callback_func)
@@ -83,6 +83,9 @@ end
 
 function controller:show_choices(gui, slot, category)
 	if not self:can_open(gui) then
+		return
+	end
+	if category.id == "character" and not BE.ServiceCrewCharacters:can_edit() then
 		return
 	end
 	if not BlackMarketGui or not BlackMarketGui.identifiers then

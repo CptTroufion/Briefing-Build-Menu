@@ -5,6 +5,7 @@ local crew = BE.ServiceCrewLoadout
 
 crew.slot_count = 3
 crew.categories = {
+	{ id = "character", label = "bbm_crew_character" },
 	{ id = "mask", label = "bbm_crew_mask" },
 	{ id = "primary", label = "bbm_crew_primary" },
 	{ id = "ability", label = "bbm_crew_ability", perk = true },
@@ -101,6 +102,9 @@ function crew:is_available()
 end
 
 function crew:current(index, category)
+	if category.id == "character" then
+		return BE.ServiceCrewCharacters:current(index)
+	end
 	local market = managers.blackmarket
 	local loadout = market:henchman_loadout(index)
 	local id = loadout[category.id]
@@ -128,12 +132,15 @@ end
 function crew:icon(index, category, choice)
 	local market = managers.blackmarket
 	local texture, rect
-	if category.perk then
+	if category.id == "character" then
+		texture = choice.id and market:get_character_icon(choice.id)
+	elseif category.perk then
 		if choice.hud_icon and tweak_data.hud_icons then
 			texture, rect = tweak_data.hud_icons:get_icon_data(choice.hud_icon)
 		end
 	elseif category.id == "mask" and choice.id and market.get_mask_icon then
-		local character = market.preferred_henchmen and market:preferred_henchmen(index)
+		local character = BE.ServiceCrewCharacters:current(index).id
+			or (market.preferred_henchmen and market:preferred_henchmen(index))
 		-- Use the generic stock-mask state if no bot has an explicit character.
 		if choice.id ~= "character_locked" or character then
 			texture = market:get_mask_icon(choice.id, character)
@@ -151,6 +158,9 @@ function crew:icon(index, category, choice)
 end
 
 function crew:choices(index, category)
+	if category.id == "character" then
+		return BE.ServiceCrewCharacters:choices(index)
+	end
 	local market = managers.blackmarket
 	local id = category.id
 	local current = self:current(index, category)
@@ -202,6 +212,9 @@ function crew:choices(index, category)
 end
 
 function crew:equip(index, category, selection)
+	if category.id == "character" then
+		return BE.ServiceCrewCharacters:set(index, selection.id)
+	end
 	if not self:is_available() or type(index) ~= "number" or index < 1 or index > self.slot_count or index % 1 ~= 0 then
 		return false
 	end

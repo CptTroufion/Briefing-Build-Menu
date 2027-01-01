@@ -8,6 +8,8 @@ dofile(BriefingEnhanced.ModPath .. "lua/outfit/service_outfit_menu.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/outfit/controller_outfit.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/briefing_menu/controller_briefing_menu.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/briefing_menu/view_briefing_button.lua")
+dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/service_crew_characters.lua")
+dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/service_crew_character_sync.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/service_crew_loadout.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/service_crew_picker.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/controller_crew_customization.lua")
@@ -126,6 +128,15 @@ if not BE.HookMissionBriefing.installed then
 
 	if crew_tab then
 		Hooks:PostHook(MissionBriefingGui, "set_tab", "BriefingEnhanced_Crew_RecordSelection", crew_tab.record_selection)
+		Hooks:PostHook(MissionBriefingGui, "update", "BriefingEnhanced_CrewCharactersUpdate", function(gui, t)
+			local sync = BE.ServiceCrewCharacterSync
+			sync:update(t)
+			local tab = crew_tab.selected(gui)
+			if tab and (tab._character_generation ~= sync.generation or tab._character_revision ~= sync.last_revision) then
+				tab:refresh()
+			end
+		end)
+
 		local original_confirm_pressed = Hooks:GetFunction(MissionBriefingGui, "confirm_pressed")
 		Hooks:OverrideFunction(MissionBriefingGui, "confirm_pressed", function(gui)
 			local tab = crew_tab.selected(gui)

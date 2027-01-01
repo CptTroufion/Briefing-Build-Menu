@@ -246,3 +246,7 @@ Mod Options > Briefing Enhanced > Use Briefing Background controls Skills and Pe
 ## Add briefing bot equipment customization
 
 Open BOTS next to SOUNDTRACK, or BUILD > BOTS if the tab cannot fit. Edit three local crew slots: masks, primary weapons, unlocked abilities/boosts, outfits and gloves. Native unlock restrictions and perk transfers remain enforced; clients edit their own future crew setup, not the current host crew. Mouse and controller supported; no new setting or dependency.
+
+## Add host-controlled bot character selection
+
+The host can choose each bot character or Automatic in BOTS. Choices last for the lobby and synchronize to compatible clients. Existing gear is preserved; unmodded peers can still join. Native spawn hooks are installed with the feature; no new setting.

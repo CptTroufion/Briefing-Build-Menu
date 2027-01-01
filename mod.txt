@@ -16,6 +16,14 @@
 	],
 	"hooks" : [
 		{
+			"hook_id" : "lib/managers/criminalsmanager",
+			"script_path" : "lua/crew_customization/hook_crew_character_spawn.lua"
+		},
+		{
+			"hook_id" : "lib/managers/group_ai_states/groupaistatebase",
+			"script_path" : "lua/crew_customization/hook_crew_character_spawn.lua"
+		},
+		{
 			"hook_id" : "lib/managers/menu/menucomponentmanager",
 			"script_path" : "lua/weapon_modification/hook_menu_component.lua"
 		},
