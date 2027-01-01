@@ -1,6 +1,33 @@
 # Briefing Enhanced — Technical Documentation
 
-Reference for **Briefing Enhanced 1.10.2**, targeting PAYDAY 2, SuperBLT and LuaJIT/Lua 5.1.
+
+## Adaptation optionnelle MultipleWeaponModRows
+
+`AdapterMultipleWeaponModRows` vérifie le mod BLT activé et lit uniquement `get_rows`, `get_cols`, `get_mod_height` sous protection. Les valeurs effectives doivent être numériques finies : lignes entières 1–12, colonnes entières 4–12, hauteur normalisée 0–0,3. Contrat incomplet, exception, mod absent ou désactivé : grille historique 7 × 1. Aucun fichier de réglage tiers ni fonction d'atelier 3D n'est utilisé. Les valeurs sont relues à chaque ouverture ; la hauteur demandée est ajustée à l'espace disponible sans modifier les options sauvegardées.
+
+Le même descripteur d'instance pilote le dessin, les pages et les sauts verticaux. Le pied est réservé avant la grille ; ses lignes et colonnes restent celles demandées, avec réduction de hauteur et d'espacement si nécessaire. Les cellules denses privilégient leurs libellés ; les détails complets de la sélection restent au-dessus. Les bornes sont recalculées après changement de catégorie, page ou liste de pièces.
+
+## Pied et fond de l'atelier 2D
+
+Couleurs des trois boutons : `_style_footer_button` lit la palette HUD courante au dessin et au survol. Repos `button_stage_3`, survol `button_stage_2`, repli sur `text`. Les trois boutons restent à pleine opacité et répondent au survol même aux limites de page, sans permettre de dépasser ces limites. L'entrée souris accepte le protocole natif `(object, x, y)` ainsi que l'ancien appel direct `(x, y)` ; les coordonnées ne sont plus décalées par l'argument objet. Quitter le bouton ou donner la priorité à un dialogue/chat rétablit le repos. Contrôles dans les deux modes et avec palette remplacée réussis hors jeu ; rendu réel à confirmer.
+
+Correctifs de fermeture/chat : le gestionnaire natif appelle sa table de callbacks avec `:close()`, ce qui fournit implicitement cette table au raccordement. Seul `preserve_session == true` doit conserver une reconstruction interne ; tout autre argument termine la session et libère les gardes BUILD/armes/tenues/gants. L'ancien test sans argument ne couvrait pas ce protocole.
+
+Le mode HIDE de ChatGui garde le panneau de contenu visible mais le place hors écran (`_crimenet_chat_state == false`). Le pied ne déplace désormais que le bouton lorsque ce chat est fermé et abandonne toute ancienne position appliquée au contenu. Quand il est ouvert, le contenu peut être remonté ; SHOW/HIDE et la saisie ne sont pas forcés. Les contrôles couvrent le premier retour natif, la réouverture, les reconstructions internes et six cycles de bascule dans les deux modes de fond ; résultat hors jeu uniquement.
+
+Correctif du crash natif signalé à l'ouverture : la palette vanilla expose `screen_colors.friend_color`, pas `screen_colors.friend`. Les cinq usages dans le pied, la vue et le statut équipé utilisent maintenant `friend_color or text`. Les doubles de validation ne définissent plus la clé inventée et refusent explicitement `set_color(nil)` : échec reproduit à la ligne du rapport avant correction, puis contrôle réussi. Cela valide le contrat de couleur hors jeu, pas une nouvelle ouverture réelle du moteur Diesel.
+
+`view_weapon_footer.lua` ajoute Retour dans les deux modes, avec textes distincts clavier/manette. Retour suit `managers.menu:back()` ; les dialogues système et la saisie du chat gardent la priorité sur les entrées du composant. PREVIOUS/NEXT sont agrandis uniquement sans fond, avec couleurs de survol et états inactifs. Les doubles clics sur ces contrôles sont consommés sans double sortie ni transaction.
+
+Sans fond, trois indicateurs utilisent les textures et formateurs du portefeuille vanilla : `shared_wallet_symbol`, `continental_coins_symbol`, `shared_level_symbol`, `total_string_no_currency`, `cash_string` et `current_level`. Les pièces restent masquées avant déverrouillage du coffre, comme en vanilla. Le widget natif ne peut pas être instancié localement sans détruire/remplacer `Global.wallet_panel` : la vue dessine donc sa propre ligne, masque temporairement le panneau global et ne remplace jamais sa référence. Rafraîchissement après reconstruction et toutes les 0,25 seconde, sans mutation économique.
+
+Les panels du briefing sont masqués et désactivés pendant l'atelier ; le décor n'est masqué que lorsque le réglage le demande. La session capture leurs alphas et état actif avant ouverture. Les visibilités du portefeuille et du décor sont mémorisées par objet. Sans fond, les panels du chat et de son bouton sont déplacés au-dessus du pied ; leur position antérieure n'est restaurée que si elle correspond encore à celle appliquée par l'atelier. Des Pre/PostHooks idempotents autour des transitions restaurent les éléments avant de transférer leur propriété. Fermeture et initialisation en erreur nettoient les éléments détenus ; reconstruire le composant conserve la session au lieu de la terminer prématurément.
+
+Les contrôles LuaJIT et panels simulés ne certifient ni les coordonnées Diesel, ni les HUD actifs, ni le rendu et les commandes en partie réelle. Consulter le changement OpenSpec pour les preuves et validations encore ouvertes.
+
+Le titre localisé `bbm_crew_configuration_title` (« YOUR BOT CONFIGURATION ») dispose d'une ligne réservée entre le récapitulatif de l'hôte et les en-têtes du tableau BOTS. La vue décale les en-têtes, séparateurs, cellules et légende ensemble, et inclut cette hauteur dans le seuil du repli BUILD. Aucune nouvelle cible interactive, dépendance, option ou modification d'équipement.
+
+Reference for **Briefing Enhanced 1.12.0**, targeting PAYDAY 2, SuperBLT and LuaJIT/Lua 5.1.
 
 - [English reference](#english-reference)
 - [Référence française](#référence-française)
@@ -12,6 +39,24 @@ Reference for **Briefing Enhanced 1.10.2**, targeting PAYDAY 2, SuperBLT and Lua
 ## 1. Technical scope
 
 Briefing Enhanced extends `kit_menu` without creating the BlackMarket 3D scene. It delegates data, unlock rules, prices, confirmations and mutations to PAYDAY 2 managers, while custom code coordinates briefing-only navigation and renders the weapon modification UI.
+
+### Briefing AI crew customization
+
+- The host summary has a four-edge, one-pixel frame, with four horizontal one-pixel separators below the headers and each bot row. All use the same `button_stage_2` color as the selection outline. They are rebuilt with the grid, introduce no input targets, and preserve transparent cells. Summary/header heights are rounded to place the horizontal rules on integer coordinates.
+
+- Character selection is scoped to the lobby and controlled by the host. The first free vanilla Team AI loadout slot determines the preference at spawn. SuperBLT snapshots are bound to the current server, request token and revision; clients store only a display copy. Unmodded peers still receive units through vanilla synchronization.
+- Locked perks use the native Continental Coin dialog and purchase callback. Reloading the picker rebuilds its cards. The scoped BlackMarket setup hook hides only the duplicate fullscreen title.
+
+- `ViewCrewTab` renders the three bot rows and seven columns, including Character, using the native item and HUD texture resolvers. A separate read-only host-bonus summary occupies reserved space at the top left above the grid. It restores the focused row and column across briefing rebuilds. BOTS follows the jukebox when present. If the tab or its grid cannot fit, BUILD offers the same pickers below Weapon Modifications. Loadout and Crew Setup are unchanged.
+- `ServiceCrewPicker` uses the same briefing `loadout` node as `ControllerOutfit`, with native BlackMarket grid controls and paginated crew-specific cards. A neutral category and a single `custom_select` callback isolate the crew from player equip, preview, purchasing, selling and drag/drop handlers. The Ability and Boost pickers share that view and display atlas icons, locks and perk transfers.
+- The BlackMarket `custom` identifier is optional: native Crew Management already works when that entry is absent. The picker follows that convention without modifying the shared identifier table. DEFAULT and EMPTY use the same font, size and casing.
+- Assigned perk icons use the native bitmap tint field. The tint does not alter unlocks or disable an otherwise valid transfer.
+- `ServiceCrewLoadout` revalidates each selection against the native `henchman_loadout`, including `glove_id`. Outfit selection keeps the game's saved unlocked suit variation. The picker does not expose glove variations or invoke the menu scene.
+- No new dependency, option, save format or scene. The editor changes the local crew setup; the host supplies the actual AI crew in multiplayer. Local LuaJIT and metadata checks do not replace an in-game check of mouse/controller navigation, briefing reopens and host/client mission start.
+- [ServiceCrewHostPerks](lua/crew_customization/service_crew_host_perks.lua) first reads existing TeamAI units from `CriminalsManager:characters()` and copies `ability`/`skill` from their native `unit:base()._loadout`. It excludes humans, untaken characters and dead bots, sorts the snapshot deterministically and validates the IDs. A bot still waiting for its unit/loadout produces an unavailable state. The snapshot is refreshed every half second and on opening BOTS, without adding spawn hooks or requiring the host mod. Native data remains independent of late protocol replies.
+- With no replicated bots in an initial briefing, the existing host-planned setup remains available: at most three slots and four minus the player count, with native Team AI/level restrictions and one player in solo. Native empty states are confirmed only in a playing world, after actual bots were observed, or when only dead bots remain. Session, level, criminal-manager and group-state changes reset display and protocol caches, including the request token. No client-local loadout is used as a substitute for host data.
+- Dedicated SuperBLT messages `BE_HostCrewPerks_Request_1` / `BE_HostCrewPerks_State_1` carry a scope nonce, request sequence, active count and three pairs of ability/boost IDs. Without a native snapshot, the client polls only its server every two seconds; the server replies only to requesting peers, preferring actual units when available. Sender, nonce, sequence, definitions, payload size and inactive slots are checked before replacing the separate remote cache. That remote cache expires after eight seconds, without expiring live native data. The character protocol is unchanged. No local loadout or save is written by this service.
+- The normal briefing update hook refreshes the selected tab on a changed summary or session. The summary uses native atlas icons, small fitted labels, and no focus/click targets. Its reserved height is excluded from grid layout; insufficient panel space uses the existing BUILD fallback. LuaJIT 2.1 simulations cover the protocol and panels at 375/500/800 widths, including transparent cells and focus restoration. Multiplayer transport, HUD coexistence and Diesel rendering remain unverified.
 
 Runtime invariants:
 
@@ -67,11 +112,14 @@ Briefing Build Menu/
 ├── mod.txt
 ├── updates/
 │   └── meta.json
+├── menu/
+│   └── options.json
 ├── README.md
 ├── TECHNICAL_DOCUMENTATION_Briefing_Build_Menu.md
 └── lua/
     ├── core/
     ├── briefing_menu/
+    ├── crew_customization/
     ├── skill_tree/
     ├── perk_deck/
     ├── outfit/
@@ -80,6 +128,7 @@ Briefing Build Menu/
     ├── weapon_modification/
     ├── build_transfer/
     ├── compatibility/
+    ├── settings/
     └── localization/
 ```
 
@@ -87,16 +136,18 @@ Briefing Build Menu/
 |---|---|
 | `mod.txt` | SuperBLT identity, version, native updater declaration and game-script hooks |
 | `updates/meta.json` | Remote SuperBLT version metadata and direct release archive URL |
+| `menu/options.json` | Declarative SuperBLT Mod Options menu |
 | `core/` | Bootstrap, constants, session state, navigation, dialogs, outfit synchronization and legacy facade |
 | `briefing_menu/` | BUILD button, QuickMenu options and custom `kit_menu` node registration |
 | `skill_tree/` | Vanilla skill-tree opening, briefing restrictions and close cleanup |
 | `perk_deck/` | Vanilla specialization opening and close cleanup |
-| `outfit/` | Guarded reuse of the vanilla loadout node for player styles and gloves |
+| `outfit/` | Guarded vanilla loadout grids for player styles, suit variations, gloves and equip-only masks |
 | `weapon_inventory/` | Briefing inventory context, equip/buy/sell actions and Drag and Drop Inventory adapter |
 | `weapon_context_menu/` | Right-click routing for briefing weapon/armor slots and BlackMarket modification |
 | `weapon_modification/` | Weapon/part rules, transactions, custom component, rendering, statistics and More Weapon Stats adapter |
 | `build_transfer/` | PD2Builder detection and import/export bridge |
 | `compatibility/` | EHI and chat lifecycle adaptations |
+| `settings/` | Persistent settings service and Mod Options hook |
 | `localization/` | English localization keys |
 
 `bootstrap.lua` loads only shared core modules. Each hook entry loads its feature modules when the target PAYDAY 2 class exists.
@@ -141,7 +192,7 @@ They support upgrades, partial SuperBLT reloads and third-party wrappers.
 | `missionbriefinggui` | `weapon_inventory/hook_weapon_inventory.lua` | Mark briefing weapon-category flows and configure cells |
 | `playerinventorygui` | `weapon_inventory/hook_weapon_inventory.lua` | Track the alternate vanilla inventory entry path |
 | `blackmarketgui` | `weapon_inventory/hook_weapon_inventory.lua` | Enable safe buy/sell/modify actions in marked briefing grids |
-| `blackmarketgui` | `outfit/hook_outfit.lua` | Remove unsafe preview/customization actions from marked outfit grids |
+| `blackmarketgui` | `outfit/hook_outfit.lua` | Sanitize marked outfit/mask grids while preserving scoped suit-variation navigation |
 | `missionbriefinggui` | `weapon_modification/hook_weapon_modification.lua` | Compose the 2D editor modules |
 | `missionbriefinggui` | `build_transfer/hook_build_transfer.lua` | Load the PD2Builder adapter |
 | `missionbriefinggui` | `compatibility/hook_ehi.lua` | Load and retry the EHI adaptation |
@@ -151,6 +202,7 @@ They support upgrades, partial SuperBLT reloads and third-party wrappers.
 | `specializationguinew` | `perk_deck/hook_perk_deck.lua` | Finish the perk-deck session on close |
 | `chatmanager` | `compatibility/hook_chat.lua` | Load chat support when chat classes exist |
 | `localizationmanager` | `localization/localization_english.lua` | Register English strings |
+| `menumanager` | `settings/hook_mod_options.lua` | Register the SuperBLT Mod Options menu and callbacks |
 
 Important internal composition:
 
@@ -160,6 +212,7 @@ Important internal composition:
 | `weapon_inventory/hook_weapon_inventory.lua` | Inventory service and Drag and Drop adapter |
 | `weapon_modification/hook_weapon_modification.lua` | Service, controller, MWS adapter, statistics presenter, component and view |
 | `weapon_context_menu/hook_weapon_context_menu.lua` | Context-menu controller |
+| `settings/hook_mod_options.lua` | Settings service and declarative `menu/options.json` |
 
 ## 7. Briefing session lifecycle
 
@@ -175,18 +228,19 @@ User action
        hide tracked EHI elements
        install chat access
   -> managers.menu:open_node(...)
-  -> MissionBriefingGui:hide hides briefing panels/backdrop
+  -> MissionBriefingGui:hide hides briefing panels
+       and hides the backdrop only in legacy-background mode
   -> custom screen
   -> screen close hook / component close
   -> StateBriefingSession:finish(screen)
        reset state and restore previous outfit block
-       restore EHI visibility and briefing backdrop
+       restore EHI visibility and the previous backdrop visibility
        refresh outfit information
 ```
 
 Failure path: if `open_node` throws, `ControllerMenuNavigation` calls `reset(screen)` before showing an error. `MissionBriefingGui:init` and `close` also clear stale state.
 
-Only skill tree, perk deck and weapon modifications use this lifecycle. Outfit and glove routes reuse the vanilla `loadout` node and must **not** start a `StateBriefingSession`.
+Only skill tree, perk deck and weapon modifications use this lifecycle. Outfit, glove and mask routes reuse the vanilla `loadout` node and must **not** start a `StateBriefingSession`.
 
 `ServiceWeaponInventory.context` is separate. It marks only the current weapon category and source while `kit_menu` is active, allowing hooks to modify BlackMarket cells without affecting the main inventory.
 
@@ -208,11 +262,19 @@ The factory inserts nodes into `managers.menu:get_menu("kit_menu").data._nodes`.
 
 ### Skill tree and perk deck
 
-The controller ensures nodes, then `ControllerMenuNavigation` opens `skilltree_new` or `skilltree`. Their class-specific close hooks finish the matching session. Skill-set switching is restricted because the briefing cannot safely rebuild every profile-dependent panel.
+The controller ensures nodes, clears their `scene_state`, then `ControllerMenuNavigation` opens `skilltree_new` or `skilltree`. Their class-specific close hooks finish the matching session. Skill-set switching is restricted because the briefing cannot safely rebuild every profile-dependent panel.
 
-### Outfits, gloves and armor
+The default `use_briefing_background` setting keeps the current briefing or custom-HUD backdrop behind both screens. Legacy mode hides that backdrop. `StateBriefingSession` records the pre-open visibility and restores that exact value on close.
 
-`ControllerOutfit` opens vanilla `loadout` with data from `ServiceOutfitMenu`. The marked tabs use `populate_player_styles` and `populate_gloves`; PostHooks remove 3D preview/customization actions but retain equip actions.
+The same setting covers primary/secondary weapon, outfit, glove, mask, Crew Boost and Crew Ability grids. The [inventory background hook](lua/briefing_menu/hook_inventory_background.lua) hides the briefing panels and backdrop after BlackMarket opens in `kit_menu`, and restores them before the next component transition or on direct close. It does not use the Skills/Perk Decks session or add a dependency. LuaJIT simulations cover both option states and restoration; visual confirmation in the game, including custom HUDs, is still pending.
+
+### Outfits, suit variations, gloves, masks and armor
+
+`ControllerOutfit` opens vanilla `loadout` with data from `ServiceOutfitMenu`. Player styles and gloves use `populate_player_styles` and `populate_gloves`. On the marked Briefing Enhanced node, the vanilla `trd_customize` action is redirected by `custom_callback` to a child node populated by `populate_suit_variations`; the vanilla `trd_mod_equip` action remains authoritative for applying a material/color variation. Only 3D preview actions are removed.
+
+Tailor Expansion compatibility is data-driven: any player style and `material_variations` data registered with the vanilla tweak data is discovered by those same population methods. There is no dependency-name check or Tailor-specific mutation.
+
+Masks use paginated `populate_masks_new` tabs matching vanilla mask page dimensions. Their marked cells retain only `m_equip` and `i_stop_move`; purchase, sale, customization, preview and movement are intentionally unavailable. The node is marked `is_loadout`, so Drag and Drop Inventory does not claim it.
 
 Armor right-click delegates to `NewLoadoutTab:open_node(5)`. Market Favorites compatibility is passive because its hooks see the same vanilla population methods.
 
@@ -266,6 +328,10 @@ The component preserves icon aspect ratios and paginates `columns × rows` from 
 
 The BUILD menu asks `AdapterPd2Builder:is_available()`. Import/export callbacks execute the dependency scripts under `pcall`; a PostHook on `BuilderLoader:set_build` refreshes outfit information.
 
+### Settings
+
+`ServiceSettings` defines defaults, validates decoded value types and stores user preferences in `SavePath/briefing_enhanced.json`. `settings/hook_mod_options.lua` loads `menu/options.json` during `MenuManagerInitialize`. Settings must never be written inside the mod directory because an automatic update can replace it.
+
 ## 9. Optional integrations
 
 Adapters isolate version checks, globals and fallback behavior.
@@ -278,6 +344,7 @@ Adapters isolate version checks, globals and fallback behavior.
 | EHI | `compatibility/adapter_ehi.lua` | `MissionBriefingGui.AddXPBreakdown` exists | Track injected XP elements; hide/restore them with custom sessions | No overlay mutation |
 | Chat/translator | `compatibility/adapter_chat.lua` | Core chat classes; translator path additionally requires `ChatTranslatorMessage` | Keep briefing chat accessible; preserve translation hook | Base screens still operate |
 | Market Favorites | No adapter by design | Its hooks run on the reused vanilla populate methods | Favorites actions, badges and ordering appear automatically | Vanilla grid remains unchanged |
+| Tailor Expansion | No adapter by design | Its player styles and material variations are registered in vanilla tweak data | Styles and variation/color submenus appear through vanilla populators | Vanilla styles and variations remain available |
 | SuperBLT updater | No Lua adapter; `mod.txt` and `updates/meta.json` | SuperBLT can read the raw GitHub metadata URL | Compare the installed version and download the matching GitHub tag archive after user confirmation | The runtime mod remains independent from the update host |
 
 Availability is evaluated at the point of use when dependency initialization order can vary. Adapter installation and wrapper hooks are idempotent. Core services must not retain dependency-owned data structures.
@@ -296,9 +363,11 @@ The updater is declarative and separate from runtime feature adapters. Keep one 
 - Preserve selected weapon `category`, `slot` and part `global_value` end to end.
 - Treat optional mods as capabilities, not installation assumptions.
 - Keep outfit and inventory changes local; no custom LuaNetworking message is required.
+- Discover content-mod additions through vanilla tweak data and population callbacks instead of hard-coded mod names.
+- Do not request a menu `scene_state` or force backdrop visibility when a custom HUD/background may own that state.
 - Expect other mods to wrap `BlackMarketGui`, `MissionBriefingGui` and mouse input. Do not bypass their saved original functions.
 
-Known high-risk compatibility surfaces: Drag and Drop Inventory, MultipleWeaponModRows, More Weapon Stats, custom HUDs, EHI and profile-management mods.
+Known high-risk compatibility surfaces: Drag and Drop Inventory, MultipleWeaponModRows, More Weapon Stats, Tailor Expansion/content packs, custom HUD/background mods, EHI and profile-management mods.
 
 ## 11. How to evolve the mod
 
@@ -719,8 +788,8 @@ The repository file `updates/meta.json` describes the version to download:
 [
 	{
 		"ident": "briefing_enhanced",
-		"version": "1.10.2",
-		"download_url": "https://github.com/CptTroufion/Briefing-Build-Menu/archive/refs/tags/v1.10.2.zip",
+		"version": "1.12.0",
+		"download_url": "https://github.com/CptTroufion/Briefing-Build-Menu/archive/refs/tags/v1.12.0.zip",
 		"patchnotes_url": "https://modworkshop.net/mod/57999"
 	}
 ]
@@ -728,9 +797,9 @@ The repository file `updates/meta.json` describes the version to download:
 
 For every release:
 
-1. Choose one version without a `v` prefix in JSON values, for example `1.11.0`.
+1. Choose one version without a `v` prefix in JSON values, for example `1.12.0`.
 2. Set that exact value in `mod.txt` and `updates/meta.json`; do not change `briefing_enhanced`.
-3. Commit both files, then create the matching Git tag on that commit with a `v` prefix, for example `v1.11.0`.
+3. Commit both files, then create the matching Git tag on that commit with a `v` prefix, for example `v1.12.0`.
 4. Push the `main` branch and the tag together so the metadata never points at a missing archive.
 5. Verify that the `download_url` returns a ZIP containing exactly one top-level directory and that its `mod.txt` reports the same version.
 6. Test from the previous public version: open the main menu, confirm the SuperBLT update, restart the game, and verify the installed version.
@@ -758,8 +827,9 @@ Before considering an implementation complete:
 |---|---|---|
 | Startup | Dependency set minimal; all optional mods enabled | No load error; BUILD visible |
 | BUILD lifecycle | Open/close each action repeatedly; press Back; force one unavailable node | No stuck overlay, BUILD input or outfit block |
-| Skills/perks | Open, change allowed data, close | Current profile updates; briefing restores |
-| Outfit/gloves/armor | Equip each type; Back navigation | Outfit refreshes; no 3D/customize action crash |
+| Skills/perks/background | Open, change allowed data, close with background option on/off and a custom background mod | Current profile updates; original backdrop visibility restores |
+| Outfits/variations/gloves/armor | Equip each type and a vanilla/Tailor variation; Back navigation | Outfit refreshes; variation persists; no 3D preview crash |
+| Masks | Browse first/last page; equip owned mask; inspect empty/locked cells; Back | Correct mask equips; no buy/sell/customize/move action |
 | Weapon inventory | Primary/secondary; equip; buy slot; buy weapon; sell | Correct category/slot and vanilla economy |
 | Sale guards | Last weapon; last unlocked weapon | Sale action absent |
 | Context menus | Right-click both weapons and armor; Cancel each | Correct ordered actions; unrelated input preserved |
@@ -791,6 +861,24 @@ In-game validation remains mandatory because static checks cannot reproduce Dies
 ## 1. Périmètre technique
 
 Briefing Enhanced étend `kit_menu` sans créer la scène 3D du BlackMarket. Les données, verrous, prix, confirmations et mutations restent délégués aux managers PAYDAY 2 ; le code du mod coordonne la navigation limitée au briefing et rend l'éditeur d'armes 2D.
+
+### Personnalisation des bots dans le briefing
+
+- Le cadre du récapitulatif possède quatre bords d'un pixel ; quatre séparateurs horizontaux d'un pixel délimitent le bas des en-têtes et celui des trois bots. Ils utilisent tous `button_stage_2`, comme le contour de sélection. Recréés avec la grille, ils ne s'accumulent pas et n'ajoutent aucune cible interactive. Les hauteurs du récapitulatif et des en-têtes sont arrondies pour placer les lignes sur des coordonnées entières ; les cases restent transparentes.
+
+- La première colonne permet à l'hôte de choisir un personnage pour un emplacement pendant la session. Le jeu conserve la réservation native de l'équipement. Les clients compatibles voient une copie en lecture seule via SuperBLT ; les clients vanilla reçoivent les unités par le jeu, sans nouveau prérequis.
+- L'achat d'un avantage verrouillé suit le prix et la confirmation en pièces continentales du jeu, sans l'équiper. Les cartes sont recalculées au rechargement ; seul le titre décoratif doublé des sélecteurs BOTS est masqué.
+
+- Le hook existant de `missionbriefinggui` charge la vue de trois lignes et sept colonnes, dont Personnage. Un récapitulatif de l'hôte non interactif occupe une zone réservée en haut à gauche, au-dessus de la grille. Les icônes viennent des résolveurs du jeu, sans textures livrées par le mod. La vue retrouve la ligne et la colonne sélectionnées lors de la reconstruction. BUILD donne accès aux mêmes sélecteurs sous Weapon Modifications si l'onglet ne peut pas accueillir la grille. Loadout et Crew Setup restent inchangés.
+- `ServiceCrewPicker` partage l'ouverture du nœud `loadout` avec `ControllerOutfit`. Il fournit au BlackMarket des pages de cartes propres aux bots, avec une catégorie neutre et l'unique callback `custom_select`. Les actions joueur, l'atelier et la scène 3D ne sont pas exposés. Capacités et boosts partagent ce sélecteur et affichent l'icône d'atlas, le verrou et les réaffectations.
+- L'identifiant BlackMarket `custom` est optionnel, comme dans Crew Management. Son absence ne bloque pas les sélecteurs et ne nécessite pas de modifier la table partagée. DEFAULT et EMPTY emploient la même police, la même taille et la même casse.
+- Le champ natif de teinte des icônes grise les capacités et boosts déjà attribués, sans changer les verrous ni bloquer une réaffectation admissible.
+- `ServiceCrewLoadout` revérifie les équipements du `henchman_loadout`, y compris `glove_id`, avant mutation. Changer une tenue réutilise sa variante mémorisée si elle est débloquée ; le picker de gants ne propose pas de variantes. Un avantage déjà affecté est déplacé, pas dupliqué.
+- Aucune nouvelle dépendance, option, sauvegarde ou scène. L'éditeur change l'équipage local ; en multijoueur, l'hôte fournit les bots actifs. Les contrôles LuaJIT et des métadonnées ne remplacent pas la validation en jeu à la souris/manette, après réouverture et au départ en mission hôte/client.
+- [ServiceCrewHostPerks](lua/crew_customization/service_crew_host_perks.lua) lit d'abord les vrais bots de `CriminalsManager:characters()` et copie `ability`/`skill` depuis leur `unit:base()._loadout`. Humains, personnages libérés et bots morts sont exclus ; les IDs sont vérifiés et l'ordre rendu déterministe. Une unité ou un loadout encore attendu produit un état indisponible. Rééchantillonnage toutes les demi-secondes et à l'ouverture de BOTS, sans hook de spawn ni mod nécessaire chez l'hôte. Les réponses tardives ne remplacent pas la source native.
+- Dans le briefing initial sans bots répliqués, le service conserve les slots prévus de l'hôte compatible : au plus trois et quatre moins les humains, en respectant Team AI et les restrictions de mission. Un état natif vide n'est confirmé que dans un monde en cours de jeu, après avoir observé ses bots ou si seuls des bots morts restent. Session, niveau, manager des personnages et état GroupAI délimitent les caches et le jeton du protocole. Aucun repli vers les préférences locales du client.
+- Les messages SuperBLT dédiés `BE_HostCrewPerks_Request_1` / `BE_HostCrewPerks_State_1` transportent un jeton de portée, une séquence, le nombre actif et trois paires de capacités/boosts. Sans état natif, le client interroge son serveur toutes les deux secondes. Le serveur ne répond qu'aux demandeurs et privilégie les unités réelles. Le client contrôle émetteur, jeton, séquence, IDs, taille et slots inactifs, puis remplace le cache distant séparé. Seul ce cache expire après huit secondes : pas la lecture native vivante. Aucun équipement ni fichier de sauvegarde écrit ; protocole des personnages inchangé.
+- Le hook normal de mise à jour du briefing rafraîchit l'onglet sélectionné lorsque le récapitulatif change. La zone réserve sa hauteur avant le calcul des lignes et n'ajoute aucune cible de focus ou de clic ; les petites surfaces utilisent le repli BUILD. LuaJIT 2.1 couvre le protocole et les panels simulés de 375/500/800 pixels de large, le contour transparent, le focus et les états vide/indisponible. Le transport réel, les HUD et le rendu Diesel restent à valider en jeu.
 
 Invariants :
 
@@ -841,16 +929,19 @@ Composant -> Vue
 |---|---|
 | `mod.txt` | Identité, version, déclaration de mise à jour native et hooks de scripts SuperBLT |
 | `updates/meta.json` | Métadonnées de version SuperBLT et URL directe de l’archive de publication |
+| `menu/options.json` | Déclaration du menu Mod Options SuperBLT |
 | `lua/core/` | Bootstrap, constantes, état de session, navigation, dialogues, synchronisation d'outfit et façade historique |
 | `lua/briefing_menu/` | Bouton BUILD, QuickMenu et enregistrement des nœuds `kit_menu` |
+| `lua/crew_customization/` | Onglet Bots, dialogues 2D et règles d'équipement de l'équipage IA |
 | `lua/skill_tree/` | Ouverture, restrictions et fermeture de l'arbre de compétences |
 | `lua/perk_deck/` | Ouverture et fermeture des spécialisations |
-| `lua/outfit/` | Réutilisation protégée du nœud loadout pour les tenues et gants |
+| `lua/outfit/` | Grilles loadout vanilla protégées pour tenues, variantes, gants et masques équipables |
 | `lua/weapon_inventory/` | Contexte, équipement, achat, vente et adaptateur Drag and Drop |
 | `lua/weapon_context_menu/` | Clic droit des armes/armure et redirection de la modification BlackMarket |
 | `lua/weapon_modification/` | Règles de pièces, transactions, composant, rendu, statistiques et adaptateur MWS |
 | `lua/build_transfer/` | Pont PD2Builder |
 | `lua/compatibility/` | Adaptations EHI et chat |
+| `lua/settings/` | Service de préférences persistantes et hook Mod Options |
 | `lua/localization/` | Textes anglais |
 
 `core/bootstrap.lua` ne charge que le socle commun. Chaque fichier `hook_*` compose sa fonctionnalité lorsque la classe PAYDAY 2 visée existe.
@@ -877,7 +968,7 @@ Les IDs `bbm_*`, hooks `BriefingBuildMenu_*`, noms de nœuds/composants, façade
 | `missionbriefinggui` | `weapon_inventory/hook_weapon_inventory.lua` | Contexte/grilles d'armes du briefing |
 | `playerinventorygui` | `weapon_inventory/hook_weapon_inventory.lua` | Parcours d'inventaire alternatif |
 | `blackmarketgui` | `weapon_inventory/hook_weapon_inventory.lua` | Achat, vente, modification et sécurité des cellules |
-| `blackmarketgui` | `outfit/hook_outfit.lua` | Retirer les actions 3D dangereuses des grilles marquées |
+| `blackmarketgui` | `outfit/hook_outfit.lua` | Filtrer les grilles tenues/masques marquées tout en conservant la navigation ciblée des variantes |
 | `missionbriefinggui` | `weapon_modification/hook_weapon_modification.lua` | Composer l'éditeur 2D |
 | `missionbriefinggui` | `build_transfer/hook_build_transfer.lua` | Charger l'adaptateur PD2Builder |
 | `missionbriefinggui` | `compatibility/hook_ehi.lua` | Charger/retenter l'adaptation EHI |
@@ -887,6 +978,7 @@ Les IDs `bbm_*`, hooks `BriefingBuildMenu_*`, noms de nœuds/composants, façade
 | `specializationguinew` | `perk_deck/hook_perk_deck.lua` | Fin de session |
 | `chatmanager` | `compatibility/hook_chat.lua` | Support du chat |
 | `localizationmanager` | `localization/localization_english.lua` | Textes anglais |
+| `menumanager` | `settings/hook_mod_options.lua` | Enregistrer les Mod Options et leurs callbacks |
 
 Chaînes de composition principales :
 
@@ -894,6 +986,7 @@ Chaînes de composition principales :
 - `hook_weapon_inventory` → service d'inventaire + adaptateur Drag and Drop.
 - `hook_weapon_modification` → service, contrôleur, adaptateur MWS, presenter, composant et vue.
 - `hook_weapon_context_menu` → contrôleur des menus contextuels.
+- `hook_mod_options` → service de préférences et `menu/options.json`.
 
 ## 7. Cycle de vie d'une session de briefing
 
@@ -907,18 +1000,19 @@ Action utilisateur
        masquer les éléments EHI suivis
        installer l'accès au chat
   -> managers.menu:open_node
-  -> MissionBriefingGui:hide masque le briefing
+  -> MissionBriefingGui:hide masque les panneaux du briefing
+       et le backdrop uniquement en mode de fond historique
   -> écran custom
   -> hook close / fermeture du composant
   -> StateBriefingSession:finish
        restaurer l'état et le blocage précédent
-       restaurer EHI et le backdrop
+       restaurer EHI et la visibilité précédente du backdrop
        rafraîchir l'outfit
 ```
 
 Si `open_node` échoue, `ControllerMenuNavigation` exécute `reset` avant le dialogue d'erreur. `MissionBriefingGui:init` et `close` nettoient aussi tout état résiduel.
 
-Seuls l'arbre de compétences, le perk deck et l'éditeur d'armes utilisent cette session. Les tenues/gants passent par le nœud vanilla `loadout` et ne doivent pas créer de `StateBriefingSession`.
+Seuls l'arbre de compétences, le perk deck et l'éditeur d'armes utilisent cette session. Les tenues, gants et masques passent par le nœud vanilla `loadout` et ne doivent pas créer de `StateBriefingSession`.
 
 `ServiceWeaponInventory.context` est un état distinct : il marque la catégorie et la source d'une grille d'armes uniquement tant que `kit_menu` est actif.
 
@@ -930,11 +1024,21 @@ Seuls l'arbre de compétences, le perk deck et l'éditeur d'armes utilisent cett
 
 ### Compétences et perk decks
 
-Le contrôleur vérifie les nœuds puis ouvre `skilltree_new` ou `skilltree` via `ControllerMenuNavigation`. Le hook `close` de la classe affichée termine la session correspondante.
+Le contrôleur vérifie les nœuds, efface leur `scene_state`, puis ouvre `skilltree_new` ou `skilltree` via `ControllerMenuNavigation`. Le hook `close` de la classe affichée termine la session correspondante.
 
-### Tenues, gants et armure
+Le réglage `use_briefing_background`, actif par défaut, conserve le fond de briefing ou celui d'un HUD custom derrière les deux écrans. Le mode historique le masque. `StateBriefingSession` mémorise la visibilité avant ouverture et restaure cette valeur exacte à la fermeture.
 
-`ControllerOutfit` ouvre le nœud vanilla `loadout` avec deux onglets construits par `ServiceOutfitMenu`. Les actions de preview/customisation 3D sont retirées, les actions d'équipement restent vanilla. L'armure délègue à `NewLoadoutTab:open_node(5)`.
+Ce réglage couvre aussi les grilles d’armes primaires et secondaires, de tenues, de gants, de masques, de Crew Boosts et de Crew Abilities. Le [hook d’inventaire](lua/briefing_menu/hook_inventory_background.lua) masque les panneaux et le décor après l’ouverture de BlackMarket dans `kit_menu`, puis les restaure avant la prochaine transition de composants ou à la fermeture directe. Il n’utilise pas la session des compétences/perk decks et n’ajoute aucune dépendance. Les deux états du réglage et la restauration ont été simulés sous LuaJIT ; le rendu en jeu, dont celui des HUD personnalisés, reste à vérifier.
+
+### Tenues, variantes, gants, masques et armure
+
+`ControllerOutfit` ouvre le nœud vanilla `loadout` avec les données de `ServiceOutfitMenu`. Les tenues et gants utilisent `populate_player_styles` et `populate_gloves`. Sur le nœud marqué Briefing Enhanced, un `custom_callback` redirige uniquement l'action vanilla `trd_customize` vers un sous-nœud alimenté par `populate_suit_variations`. L'action vanilla `trd_mod_equip` reste responsable de l'application de la matière/couleur. Seules les actions de preview 3D sont retirées.
+
+La compatibilité Tailor Expansion est pilotée par les données : toute tenue et `material_variations` enregistrée dans le tweak data vanilla est découverte par les mêmes populateurs. Aucun nom de dépendance ni traitement Tailor spécifique n'est codé.
+
+Les masques reproduisent la pagination vanilla avec `populate_masks_new`. Les cellules marquées ne conservent que `m_equip` et `i_stop_move` ; achat, vente, personnalisation, preview et déplacement sont exclus. Le nœud est marqué `is_loadout`, donc Drag and Drop Inventory ne l'intercepte pas.
+
+L'armure délègue à `NewLoadoutTab:open_node(5)`.
 
 ### Inventaire d'armes
 
@@ -971,6 +1075,10 @@ Le composant pagine selon les constantes, préserve le ratio des icônes et ne t
 
 Le menu BUILD teste `AdapterPd2Builder:is_available()`. Les scripts de la dépendance sont exécutés sous `pcall`, puis un PostHook de `BuilderLoader:set_build` rafraîchit l'outfit.
 
+### Préférences
+
+`ServiceSettings` définit les valeurs par défaut, valide le type des valeurs décodées et persiste les préférences dans `SavePath/briefing_enhanced.json`. `settings/hook_mod_options.lua` charge `menu/options.json` pendant `MenuManagerInitialize`. Une préférence utilisateur ne doit jamais être écrite dans le dossier du mod, qui peut être remplacé lors d'une mise à jour.
+
 ## 9. Intégrations optionnelles
 
 | Intégration | Adaptateur | Contrat de disponibilité | Comportement actif | Repli |
@@ -981,6 +1089,7 @@ Le menu BUILD teste `AdapterPd2Builder:is_available()`. Les scripts de la dépen
 | EHI | `compatibility/adapter_ehi.lua` | `AddXPBreakdown` disponible | Suivi puis masquage/restauration des éléments XP | Aucune mutation |
 | Chat/traducteur | `compatibility/adapter_chat.lua` | Classes chat ; `ChatTranslatorMessage` pour la traduction | Accès au chat et chaîne de traduction conservés | Fonctionnalités principales inchangées |
 | Market Favorites | Aucun, volontairement | Hooks externes sur les populateurs vanilla réutilisés | Actions, badges et tri ajoutés par ce mod | Grilles vanilla |
+| Tailor Expansion | Aucun, volontairement | Tenues et variantes enregistrées dans le tweak data vanilla | Tenues et sous-menus matière/couleur via les populateurs vanilla | Tenues et variantes vanilla |
 | Mise à jour SuperBLT | Aucun adaptateur Lua ; `mod.txt` et `updates/meta.json` | SuperBLT peut lire l’URL brute des métadonnées GitHub | Comparaison de la version installée et téléchargement de l’archive du tag GitHub après confirmation | Le runtime reste indépendant de l’hébergeur de mise à jour |
 
 La disponibilité est testée au moment utile lorsque l'ordre d'initialisation peut varier. Les installations sont idempotentes. Aucun service principal ne conserve une structure de données appartenant à une dépendance.
@@ -998,9 +1107,11 @@ L’updater est déclaratif et séparé des adaptateurs runtime. Conserver un se
 - Revérifier les verrous et conséquences juste avant toute mutation.
 - Transmettre `category`, `slot` et `global_value` sans perte.
 - Considérer les mods optionnels comme des capacités vérifiées, pas comme des installations présumées.
+- Découvrir les contenus ajoutés par des mods via le tweak data et les populateurs vanilla, sans coder leur nom en dur.
+- Ne pas demander de `scene_state` ni imposer la visibilité du backdrop lorsqu'un HUD ou fond custom peut en être propriétaire.
 - Ne pas contourner la chaîne d'overrides de `BlackMarketGui`, `MissionBriefingGui` ou des entrées souris.
 
-Surfaces à risque : Drag and Drop Inventory, MultipleWeaponModRows, More Weapon Stats, HUDs custom, EHI et gestionnaires de profils.
+Surfaces à risque : Drag and Drop Inventory, MultipleWeaponModRows, More Weapon Stats, Tailor Expansion/packs de contenu, HUDs/fonds custom, EHI et gestionnaires de profils.
 
 ## 11. Comment faire évoluer le mod
 
@@ -1430,8 +1541,8 @@ Le fichier `updates/meta.json` du repository décrit la version téléchargeable
 [
 	{
 		"ident": "briefing_enhanced",
-		"version": "1.10.2",
-		"download_url": "https://github.com/CptTroufion/Briefing-Build-Menu/archive/refs/tags/v1.10.2.zip",
+		"version": "1.12.0",
+		"download_url": "https://github.com/CptTroufion/Briefing-Build-Menu/archive/refs/tags/v1.12.0.zip",
 		"patchnotes_url": "https://modworkshop.net/mod/57999"
 	}
 ]
@@ -1439,9 +1550,9 @@ Le fichier `updates/meta.json` du repository décrit la version téléchargeable
 
 Pour chaque publication :
 
-1. Choisir une version sans préfixe `v` dans les valeurs JSON, par exemple `1.11.0`.
+1. Choisir une version sans préfixe `v` dans les valeurs JSON, par exemple `1.12.0`.
 2. Reporter exactement cette valeur dans `mod.txt` et `updates/meta.json` sans modifier `briefing_enhanced`.
-3. Committer les deux fichiers puis créer sur ce commit le tag correspondant avec le préfixe `v`, par exemple `v1.11.0`.
+3. Committer les deux fichiers puis créer sur ce commit le tag correspondant avec le préfixe `v`, par exemple `v1.12.0`.
 4. Pousser ensemble la branche `main` et le tag afin que les métadonnées ne pointent jamais vers une archive absente.
 5. Vérifier que `download_url` renvoie un ZIP avec un seul dossier racine et que son `mod.txt` porte exactement la même version.
 6. Partir de la version publique précédente, ouvrir le menu principal, confirmer la mise à jour SuperBLT, redémarrer le jeu et contrôler la version installée.
@@ -1469,8 +1580,9 @@ Avant de considérer l'implémentation terminée :
 |---|---|---|
 | Démarrage | Dépendances minimales ; toutes les options activées | Aucun load error ; BUILD visible |
 | Cycle BUILD | Ouvrir/fermer chaque action ; Back ; nœud indisponible | Aucun overlay, input ou blocage d'outfit résiduel |
-| Skills/perks | Ouvrir, modifier, fermer | Profil courant mis à jour ; briefing restauré |
-| Tenues/gants/armure | Équiper chaque type ; Back | Outfit actualisé ; aucun crash 3D |
+| Skills/perks/fond | Ouvrir, modifier et fermer avec l'option de fond active/inactive et un fond custom | Profil courant mis à jour ; visibilité initiale du backdrop restaurée |
+| Tenues/variantes/gants/armure | Équiper chaque type et une variante vanilla/Tailor ; Back | Outfit actualisé ; variante persistante ; aucun crash de preview 3D |
+| Masques | Parcourir première/dernière page ; équiper un masque possédé ; inspecter cases vides/verrouillées ; Back | Bon masque équipé ; aucune action achat/vente/customisation/déplacement |
 | Inventaire armes | Primaire/secondaire ; équiper ; acheter slot/arme ; vendre | Bonne catégorie, bon slot, économie vanilla |
 | Garde de vente | Dernière arme ; dernière arme déverrouillée | Action de vente absente |
 | Menus contextuels | Deux armes, armure et Cancel | Bon ordre ; entrées non ciblées intactes |
@@ -1494,47 +1606,3 @@ rg -n "BriefingBuildMenu_|bbm_" "Briefing Build Menu/lua"
 ```
 
 Les tests en jeu restent obligatoires : les contrôles statiques ne reproduisent pas le cycle de vie des menus Diesel.
-
-## Fix invalid weapon workshop colors
-
-Use the vanilla friend_color with a text fallback. No setting, dependency or transaction change. Palette checks use the real vanilla key.
-
-## Add briefing mask selection
-
-BUILD now opens paginated owned masks in equip-only mode. Purchases, sales and 3D previews remain in the regular BlackMarket. No optional dependency or new setting.
-
-## Add briefing outfit variation selection
-
-Use Customize on a briefing outfit to equip its unlocked variants and colors. Routing is limited to this mod; 3D previews stay disabled. Native registered variations need no new dependency.
-
-## Add briefing background setting
-
-Mod Options > Briefing Enhanced > Use Briefing Background controls Skills and Perk Decks. Enabled by default; stored in SavePath/briefing_enhanced.json. Previous visibility is restored when leaving. Requires SuperBLT only.
-
-## Add briefing bot equipment customization
-
-Open BOTS next to SOUNDTRACK, or BUILD > BOTS if the tab cannot fit. Edit three local crew slots: masks, primary weapons, unlocked abilities/boosts, outfits and gloves. Native unlock restrictions and perk transfers remain enforced; clients edit their own future crew setup, not the current host crew. Mouse and controller supported; no new setting or dependency.
-
-## Add host-controlled bot character selection
-
-The host can choose each bot character or Automatic in BOTS. Choices last for the lobby and synchronize to compatible clients. Existing gear is preserved; unmodded peers can still join. Native spawn hooks are installed with the feature; no new setting.
-
-## Add bot perk purchases from briefing
-
-Locked Crew Abilities and Crew Boosts can be purchased with Continental Coins through the native price confirmation. Equip separately after purchase; existing assignment transfers are preserved. No new economy or persistence layer.
-
-## Add host bot bonus summary
-
-A read-only summary above YOUR BOT CONFIGURATION shows host bot abilities and boosts. Existing native synchronized bots need no host mod; the initial-briefing fallback requires a compatible host. Empty and unavailable states are distinct; transitions clear stale data. No new setting, save or dependency.
-
-## Apply briefing background setting to inventory menus
-
-Use Briefing Background also covers weapon inventories, outfits, gloves, masks and crew perk pickers. Leaving a screen restores the panels owned by that transition. The existing setting is reused, without changing unrelated menus or adding dependencies.
-
-## Support MultipleWeaponModRows in briefing workshop
-
-When MultipleWeaponModRows is enabled and initialized, the workshop reads its rows, columns and item height. Invalid or unavailable options fall back to seven columns and one row. Rendering and navigation share the same effective layout; dense grids fit the available area. No 3D workshop or third-party settings write.
-
-## Improve briefing weapon workshop navigation
-
-BACK returns through the normal briefing navigation; Escape remains available. With the background hidden, larger pagination, cash/coins/level and repositioned chat share a reserved footer. HUD hover colors match, hidden chat stays hidden, and native close releases session guards. Existing transactions and optional integrations are preserved.

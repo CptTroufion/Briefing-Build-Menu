@@ -1,8 +1,8 @@
 # Briefing Enhanced
 
-**Briefing Enhanced** extends the PAYDAY 2 mission briefing with a central `BUILD` menu. Configure skills, perk decks, outfits, gloves and weapons without leaving the lobby, then modify owned weapons through a briefing-safe 2D interface.
+**Briefing Enhanced** extends the PAYDAY 2 mission briefing with a central `BUILD` menu. Configure skills, perk decks, outfits and their variants, gloves, masks and weapons without leaving the lobby, then modify owned weapons through a briefing-safe 2D interface.
 
-Version: **1.10.2**  
+Version: **1.12.0**
 Author: **CptTroufion**  
 Required: **PAYDAY 2 + SuperBLT**
 
@@ -16,8 +16,12 @@ Required: **PAYDAY 2 + SuperBLT**
 
 ## Features
 
+- Customize the three AI crew slots directly from the mission briefing.
+
 - Open the vanilla skill tree and perk deck screens from `BUILD`.
-- Open the vanilla player-style and glove grids from `BUILD`.
+- Open the vanilla player-style, glove and mask grids from `BUILD`.
+- Browse and equip vanilla or Tailor Expansion outfit variations and colors.
+- Use `Mod Options → Briefing Enhanced → Use Briefing Background` to keep the briefing visible behind Skills, Perk Decks, primary and secondary weapons, outfits, gloves, masks, Crew Boosts and Crew Abilities. Turn it off to hide the briefing behind those menus; the briefing returns when you leave them.
 - Right-click the briefing primary or secondary slot to open its inventory or modify it.
 - Right-click the briefing armor slot to open Gloves, Outfit or Armor.
 - Equip, buy and sell weapons through the vanilla BlackMarket actions.
@@ -48,6 +52,18 @@ SuperBLT checks the GitHub update metadata from the main menu and downloads the 
 
 ## Usage
 
+### Bots
+
+The heading **YOUR BOT CONFIGURATION** separates the host's active bonuses from your editable bot table. It is shown inside BOTS, directly below the host summary and above the column headers.
+
+Open `BOTS` next to `SOUNDTRACK`. Each row shows the bot's character, mask, primary weapon, Crew Ability, Crew Boost, outfit and gloves. Click a cell or confirm it with the controller to open its picker. Only the host can choose a character or Automatic; the choice lasts for the lobby, preserves the bot's gear, and is shown to compatible clients.
+
+Mask, Primary, Outfit and Gloves use the briefing's BlackMarket grid in equip-only mode. An unavailable Ability or Boost can be unlocked for Continental Coins using the game's purchase confirmation, then equipped separately. A perk assigned to another bot shows where it will be moved from. If the tab cannot fit, `BUILD` → `BOTS`, immediately below `WEAPON MODIFICATIONS`, opens the same pickers.
+
+The editor uses your local game crew setup. If you aren't the host, the BOTS tab and its BUILD fallback explain that your gear changes are saved locally and do not apply to the current heist, which uses the host's crew setup. Bot character selection remains host-only.
+
+A small read-only summary at the top left inside BOTS shows bot Crew Abilities and Crew Boosts separately from your editable local setup. When the game has synchronized the actual bots, their native loadouts take priority: the host does not need Briefing Enhanced. Human characters, removed bots and dead bots do not contribute to that snapshot. Before bots exist, compatible clients request the host's planned setup every two seconds. If neither source is available, or a bot's loadout is still loading, the summary remains unavailable rather than claiming there are no bonuses. A confirmed empty state is separate. Native data is re-read as bots change, and mission/session transitions clear previous data. The summary adds no setting or dependency beyond SuperBLT and does not change equipment or saves. Native availability before Ready during a drop-in still needs in-game validation.
+
 ### BUILD
 
 Open the mission briefing and select `BUILD`. The menu provides:
@@ -56,6 +72,7 @@ Open the mission briefing and select `BUILD`. The menu provides:
 - perk deck selection;
 - player styles;
 - gloves;
+- masks;
 - `WEAPON MODIFICATIONS`;
 - `IMPORT BUILD` and `EXPORT BUILD` when PD2Builder loader is available.
 
@@ -67,6 +84,10 @@ Open the mission briefing and select `BUILD`. The menu provides:
 In the briefing weapon inventory, the vanilla context menu retains weapon sale and routes weapon modification to the safe 2D component. The last usable weapon in a category cannot be sold.
 
 ### Weapon modifications
+
+The bottom-right **BACK [ESC]** button returns through the normal briefing navigation (the controller shows its own Back prompt). With **Use Briefing Background** off, PREVIOUS/NEXT use the same large style, the page counter stays at the bottom left, and a separate vanilla-style cash/Continental Coin/level row appears below. The chat is temporarily moved above this footer. With the background on, pagination stays compact.
+
+If **MultipleWeaponModRows** is installed, enabled and initialized, this 2D workshop reads its row, column and item-height options on opening. Without it, the default is seven columns and one row. Dense grids adapt their cell height to the available space without changing the other mod's settings; the selected part's details stay available above the grid. No 3D workshop is opened.
 
 1. Open `BUILD` → `WEAPON MODIFICATIONS`, or right-click a specific owned weapon.
 2. Select a part category and page.
@@ -85,13 +106,17 @@ Optional mods are detected at runtime and are not bundled.
 | More Weapon Stats | Adds its extended statistic rows | Vanilla weapon statistics |
 | PD2Builder loader | Adds build import and export entries | Entries are hidden |
 | Market Favorites | Its hooks decorate the reused weapon, outfit and glove grids automatically | Unmodified vanilla grids |
+| Tailor Expansion | Its registered player styles and suit variations appear through the vanilla population methods | Vanilla styles and variations |
 
 ## Limitations
 
 - No 3D weapon preview.
+- No 3D character preview in the briefing outfit, glove or mask grids.
+- Masks are equip-only; mask purchase, sale and customization remain in the regular BlackMarket.
 - No weapon skin, custom-color or skin-editor management.
 - PD2Builder controls its own import scope and does not replace weapons.
 - Compatibility with mods that override the same PAYDAY 2 menu classes can depend on their load order and chaining behavior.
+
 
 ## Development
 
@@ -101,55 +126,9 @@ See [the technical documentation](TECHNICAL_DOCUMENTATION_Briefing_Build_Menu.md
 
 ## Patch notes
 
-### v1.10.2
+Release version: **v1.12.0**. Previous version: **v1.10.3**.
 
-- Migrated automatic updates to the native SuperBLT updater.
-- Updates now resolve through GitHub metadata and download the archive for the matching release tag.
-- Removed the obsolete updater manifest and optional updater dependency.
-
-### v1.10.0
-
-#### Added
-
-- Weapon purchase and sale from briefing BlackMarket grids.
-- Optional Drag and Drop Inventory integration for moving and swapping weapons.
-- Right-click menus for primary and secondary briefing weapon slots.
-- Right-click armor menu with Gloves, Outfit and Armor routes.
-- Safe modification of the exact weapon selected in the briefing BlackMarket.
-- Paginated weapon-part categories.
-- Contextual part descriptions resolved through vanilla weapon-factory data.
-- Achievement and milestone lock validation before weapon-part transactions.
-- Large right-side vanilla weapon statistics with optional More Weapon Stats rows.
-- Optional PD2Builder import and export.
-- Automatic compatibility with Market Favorites on reused vanilla grids.
-
-#### Improved
-
-- Weapon-part images now preserve their aspect ratio.
-- Weapon modification status, price, ownership and stat comparisons.
-- Outfit and glove selection through guarded vanilla loadout nodes.
-- Custom screens now hide EHI's overlapping XP panel and restore its previous visibility on close, while briefing chat remains accessible.
-- Weapon modification no longer enters the vanilla BlackMarket 3D workshop, preventing briefing crashes and reducing conflicts with inventory/workshop mods.
-
-#### Fixed
-
-- Missing weapon-part descriptions no longer display `ERROR: <localization_id>`.
-- Locked achievement parts can no longer be installed through the custom screen.
-- Closing or failing to open a custom screen no longer leaves BUILD or outfit updates blocked.
-- Unsafe briefing preview and customization actions are removed from reused grids.
-
-### v1.8.1
-
-- Added outfit selection.
-- Added menu selection.
-
-### v1.7.1
-
-- Removed legacy files.
-
-### v1.7.0
-
-- Refactored the codebase.
+See [the changelog](CHANGELOG.md#english) for the v1.12.0 user-facing changes.
 
 ---
 
@@ -157,12 +136,16 @@ See [the technical documentation](TECHNICAL_DOCUMENTATION_Briefing_Build_Menu.md
 
 ## Description
 
-**Briefing Enhanced** enrichit le briefing de mission avec un menu central `BUILD`. Il permet de gérer les compétences, le perk deck, les tenues, les gants et les armes sans quitter le lobby, puis de modifier les armes possédées dans une interface 2D sûre.
+**Briefing Enhanced** enrichit le briefing de mission avec un menu central `BUILD`. Il permet de gérer les compétences, le perk deck, les tenues et leurs variantes, les gants, les masques et les armes sans quitter le lobby, puis de modifier les armes possédées dans une interface 2D sûre.
 
 ## Fonctionnalités
 
+- Personnalisation des trois emplacements de bots directement depuis le briefing.
+
 - Ouverture des écrans vanilla de compétences et de perk decks.
-- Sélection vanilla des tenues et des gants.
+- Sélection vanilla des tenues, de leurs variantes/couleurs, des gants et des masques.
+- Compatibilité pilotée par les données avec les variantes ajoutées par Tailor Expansion.
+- Dans `Mod Options → Briefing Enhanced`, décochez `Use Briefing Background` pour masquer le briefing derrière les compétences, les perk decks, les armes primaires et secondaires, les tenues, les gants, les masques, les Crew Boosts et les Crew Abilities. Le briefing réapparaît à la sortie de ces menus.
 - Menus contextuels sur les armes et l'armure du briefing.
 - Équipement, achat et vente d'armes avec les actions BlackMarket vanilla.
 - Modification de l'arme équipée ou du slot d'inventaire précisément sélectionné.
@@ -192,7 +175,17 @@ SuperBLT consulte les métadonnées GitHub depuis le menu principal et télécha
 
 ## Utilisation
 
-- Ouvrir `BUILD` pour accéder aux compétences, perk decks, tenues, gants, modifications d'armes et, si disponible, PD2Builder.
+Dans l'atelier de modification d'arme, **BACK [ESC]** apparaît en bas à droite (invite Retour adaptée à la manette). Avec **Use Briefing Background** désactivé, PREVIOUS/NEXT reprennent son grand format et la ligne vanilla argent liquide/pièces continentales/niveau se place dessous à gauche ; le chat est temporairement remonté. Avec le fond activé, la pagination reste compacte. Le fond et les éléments déplacés ou masqués sont restaurés à la sortie.
+
+**MultipleWeaponModRows** est optionnel : s'il est activé et initialisé, ses lignes, colonnes et hauteur des cases sont lues à l'ouverture. Sinon, la grille reste en 7 × 1. La hauteur effective est adaptée à l'espace disponible sans changer ses options ; les grilles denses privilégient les libellés, et les détails de la sélection restent au-dessus. Aucun atelier 3D ni nouvelle sauvegarde. Contrôles hors jeu réalisés ; rendu et comportement avec les HUD à confirmer en jeu.
+
+- Ouvrir `BOTS` à côté de `SOUNDTRACK`. Les trois lignes affichent, dans l'ordre, le masque, l'arme primaire, la Crew Ability, le Crew Boost, la tenue et les gants. Cliquer sur une case ou l'activer à la manette pour ouvrir son sélecteur.
+- Les masques, armes, tenues et gants s'ouvrent dans la grille BlackMarket du briefing, en mode équipement uniquement. Les capacités et boosts ouvrent deux sélecteurs distincts avec les icônes du jeu, les verrous et les affectations existantes. Si l'onglet ne tient pas dans la barre, `BUILD` → `BOTS`, juste sous `WEAPON MODIFICATIONS`, ouvre les mêmes sélecteurs.
+- Si vous n’êtes pas l’hôte, BOTS et son accès via BUILD précisent que vos changements d’équipement sont sauvegardés localement mais ne s’appliquent pas à la partie en cours. Seul l’hôte peut choisir les personnages des bots.
+- En haut à gauche de BOTS, le récapitulatif utilise en priorité les capacités et boosts natifs des bots déjà synchronisés : l'hôte n'a alors pas besoin de Briefing Enhanced. Les humains, bots supprimés et bots morts sont exclus. Avant l'apparition des bots, l'échange existant avec un hôte compatible reste disponible toutes les deux secondes. Sans source ou lorsqu'un loadout attend sa synchronisation, l'état reste « indisponible », distinct d'une absence confirmée de bonus. Les unités sont relues quand elles changent, et les anciennes données oubliées au changement de mission/session. Aucun nouveau réglage, dépendance ou changement de sauvegarde. Le moment exact de disponibilité avant Ready lors d'une arrivée en cours de mission reste à vérifier en jeu.
+- Le récapitulatif est encadré d'un trait fin ; quatre séparateurs droits délimitent les en-têtes et les trois lignes de bots. Tous utilisent la couleur du contour de sélection, sans aplat de fond ni nouveau réglage, pour une présentation sobre.
+
+- Ouvrir `BUILD` pour accéder aux compétences, perk decks, tenues, variantes de tenue, gants, masques, modifications d'armes et, si disponible, PD2Builder.
 - Faire un clic droit sur l'arme principale ou secondaire du briefing pour ouvrir son inventaire ou la modifier.
 - Faire un clic droit sur l'armure pour ouvrir Gants, Tenue ou Armure.
 - Dans l'inventaire d'armes du briefing, employer les actions vanilla pour équiper, acheter ou vendre, et l'action de modification pour ouvrir le composant 2D.
@@ -207,13 +200,17 @@ L'entrée `BUILD` cible l'arme équipée. Le menu BlackMarket cible le slot poss
 | More Weapon Stats | Lignes de statistiques étendues | Statistiques vanilla |
 | PD2Builder loader | Import et export de build | Entrées masquées |
 | Market Favorites | Décoration automatique des grilles vanilla réutilisées | Grilles vanilla inchangées |
+| Tailor Expansion | Affichage de ses tenues et variantes enregistrées dans les données vanilla | Tenues et variantes vanilla |
 
 ## Limites
 
 - Aucune prévisualisation 3D des armes.
+- Aucune prévisualisation 3D du personnage dans les grilles de tenues, gants ou masques du briefing.
+- Les masques peuvent uniquement être équipés ; leur achat, vente et personnalisation restent dans le BlackMarket normal.
 - Aucun traitement des skins, couleurs personnalisées ou de l'éditeur de skins.
 - PD2Builder contrôle son propre périmètre d'import et ne remplace pas les armes.
 - Les mods qui remplacent les mêmes classes de menu peuvent rester sensibles à l'ordre de chargement.
+
 
 ## Développement
 
@@ -221,52 +218,10 @@ Le code suit le principe « une fonctionnalité, un dossier ». Consulter [la do
 
 ## Notes de version
 
-La liste détaillée de la version **1.10.2** se trouve dans la section anglaise [Patch notes](#patch-notes). Les entrées historiques y sont également conservées.
+Version de cette distribution : **v1.12.0**. Version précédente : **v1.10.3**.
+
+Voir le [changelog en français](CHANGELOG.md#français) pour les changements utilisateur de la v1.12.0.
 
 ## Credits
 
 Créé par **CptTroufion**.
-
-## Fix invalid weapon workshop colors
-
-Use the vanilla friend_color with a text fallback. No setting, dependency or transaction change. Palette checks use the real vanilla key.
-
-## Add briefing mask selection
-
-BUILD now opens paginated owned masks in equip-only mode. Purchases, sales and 3D previews remain in the regular BlackMarket. No optional dependency or new setting.
-
-## Add briefing outfit variation selection
-
-Use Customize on a briefing outfit to equip its unlocked variants and colors. Routing is limited to this mod; 3D previews stay disabled. Native registered variations need no new dependency.
-
-## Add briefing background setting
-
-Mod Options > Briefing Enhanced > Use Briefing Background controls Skills and Perk Decks. Enabled by default; stored in SavePath/briefing_enhanced.json. Previous visibility is restored when leaving. Requires SuperBLT only.
-
-## Add briefing bot equipment customization
-
-Open BOTS next to SOUNDTRACK, or BUILD > BOTS if the tab cannot fit. Edit three local crew slots: masks, primary weapons, unlocked abilities/boosts, outfits and gloves. Native unlock restrictions and perk transfers remain enforced; clients edit their own future crew setup, not the current host crew. Mouse and controller supported; no new setting or dependency.
-
-## Add host-controlled bot character selection
-
-The host can choose each bot character or Automatic in BOTS. Choices last for the lobby and synchronize to compatible clients. Existing gear is preserved; unmodded peers can still join. Native spawn hooks are installed with the feature; no new setting.
-
-## Add bot perk purchases from briefing
-
-Locked Crew Abilities and Crew Boosts can be purchased with Continental Coins through the native price confirmation. Equip separately after purchase; existing assignment transfers are preserved. No new economy or persistence layer.
-
-## Add host bot bonus summary
-
-A read-only summary above YOUR BOT CONFIGURATION shows host bot abilities and boosts. Existing native synchronized bots need no host mod; the initial-briefing fallback requires a compatible host. Empty and unavailable states are distinct; transitions clear stale data. No new setting, save or dependency.
-
-## Apply briefing background setting to inventory menus
-
-Use Briefing Background also covers weapon inventories, outfits, gloves, masks and crew perk pickers. Leaving a screen restores the panels owned by that transition. The existing setting is reused, without changing unrelated menus or adding dependencies.
-
-## Support MultipleWeaponModRows in briefing workshop
-
-When MultipleWeaponModRows is enabled and initialized, the workshop reads its rows, columns and item height. Invalid or unavailable options fall back to seven columns and one row. Rendering and navigation share the same effective layout; dense grids fit the available area. No 3D workshop or third-party settings write.
-
-## Improve briefing weapon workshop navigation
-
-BACK returns through the normal briefing navigation; Escape remains available. With the background hidden, larger pagination, cash/coins/level and repositioned chat share a reserved footer. HUD hover colors match, hidden chat stays hidden, and native close releases session guards. Existing transactions and optional integrations are preserved.

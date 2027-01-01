@@ -1,8 +1,8 @@
 {
 	"name" : "Briefing Enhanced",
-	"description" : "Manage skills, perk decks, outfits, gloves, weapon selection, purchases, sales, drag-and-drop inventory integration, modifications and statistics, and PD2Builder builds from the mission briefing.",
+	"description" : "Manage AI crew gear and perks, skills, perk decks, outfits and variants, gloves, masks, weapon selection, purchases, sales, drag-and-drop inventory integration, modifications and statistics, and PD2Builder builds from the mission briefing.",
 	"author" : "CptTroufion",
-	"version" : "1.10.3",
+	"version" : "1.12.0",
 	"blt_version" : 2,
 	"priority" : -100,
 	"updates" : [
@@ -26,6 +26,10 @@
 		{
 			"hook_id" : "lib/managers/menu/menucomponentmanager",
 			"script_path" : "lua/weapon_modification/hook_menu_component.lua"
+		},
+		{
+			"hook_id" : "lib/managers/menu/menucomponentmanager",
+			"script_path" : "lua/briefing_menu/hook_inventory_background.lua"
 		},
 		{
 			"hook_id" : "lib/managers/menu/missionbriefinggui",
@@ -80,20 +84,16 @@
 			"script_path" : "lua/localization/localization_english.lua"
 		},
 		{
+			"hook_id" : "lib/managers/menumanager",
+			"script_path" : "lua/settings/hook_mod_options.lua"
+		},
+		{
 			"hook_id" : "lib/managers/menu/missionbriefinggui",
 			"script_path" : "lua/weapon_context_menu/hook_weapon_context_menu.lua"
 		},
 		{
 			"hook_id" : "lib/managers/menu/blackmarketgui",
 			"script_path" : "lua/weapon_context_menu/hook_weapon_context_menu.lua"
-		},
-		{
-			"hook_id" : "lib/managers/menumanager",
-			"script_path" : "lua/settings/hook_mod_options.lua"
-		},
-		{
-			"hook_id" : "lib/managers/menu/menucomponentmanager",
-			"script_path" : "lua/briefing_menu/hook_inventory_background.lua"
 		}
 	]
 }
