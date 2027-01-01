@@ -68,8 +68,31 @@ function BE.ServiceOutfitMenu:create_node_data(selected_tab)
 			BlackMarketGui.identifiers.glove
 		)
 	}
+	data.custom_callback = {
+		trd_customize = callback(
+			BE.ControllerOutfit,
+			BE.ControllerOutfit,
+			"open_suit_variations"
+		)
+	}
 
 	return apply_node_defaults(data, "bm_menu_outfits", selected_tab)
+end
+
+function BE.ServiceOutfitMenu:create_suit_variation_node_data(player_style_data)
+	local tab = create_tab(
+		"bm_menu_suit_variations",
+		"populate_suit_variations",
+		"suit_variations",
+		BlackMarketGui.identifiers.suit_variation
+	)
+	tab.prev_node_data = player_style_data
+
+	local data = apply_node_defaults({ tab }, "bm_menu_suit_variations", 1)
+	data.hide_detection_panel = true
+	data.prev_node_data = player_style_data
+
+	return data
 end
 
 function BE.ServiceOutfitMenu:create_mask_node_data()
@@ -152,4 +175,8 @@ function BE.ServiceOutfitMenu:retain_mask_actions(data)
 			end
 		end
 	end
+end
+
+function BE.ServiceOutfitMenu:is_context(data)
+	return type(data) == "table" and data[CONTEXT_MARKER] == true
 end

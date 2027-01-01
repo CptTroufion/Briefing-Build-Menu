@@ -57,3 +57,14 @@ end
 function BE.ControllerOutfit:open_masks()
 	return self:open_node_data(Service:create_mask_node_data())
 end
+
+function BE.ControllerOutfit:open_suit_variations(player_style_data, gui)
+	if not gui
+		or not Service:is_context(gui._data)
+		or type(player_style_data) ~= "table"
+		or not player_style_data.name then
+		return false
+	end
+
+	return self:open_node_data(Service:create_suit_variation_node_data(player_style_data))
+end

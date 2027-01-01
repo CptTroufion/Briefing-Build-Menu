@@ -234,3 +234,7 @@ Use the vanilla friend_color with a text fallback. No setting, dependency or tra
 ## Add briefing mask selection
 
 BUILD now opens paginated owned masks in equip-only mode. Purchases, sales and 3D previews remain in the regular BlackMarket. No optional dependency or new setting.
+
+## Add briefing outfit variation selection
+
+Use Customize on a briefing outfit to equip its unlocked variants and colors. Routing is limited to this mod; 3D previews stay disabled. Native registered variations need no new dependency.
