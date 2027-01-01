@@ -242,3 +242,7 @@ Use Customize on a briefing outfit to equip its unlocked variants and colors. Ro
 ## Add briefing background setting
 
 Mod Options > Briefing Enhanced > Use Briefing Background controls Skills and Perk Decks. Enabled by default; stored in SavePath/briefing_enhanced.json. Previous visibility is restored when leaving. Requires SuperBLT only.
+
+## Add briefing bot equipment customization
+
+Open BOTS next to SOUNDTRACK, or BUILD > BOTS if the tab cannot fit. Edit three local crew slots: masks, primary weapons, unlocked abilities/boosts, outfits and gloves. Native unlock restrictions and perk transfers remain enforced; clients edit their own future crew setup, not the current host crew. Mouse and controller supported; no new setting or dependency.

@@ -55,6 +55,17 @@ function BE.ControllerBriefingMenu:show()
 		}
 	}
 
+	local crew = BE.ControllerCrewCustomization
+	local gui = crew and crew.gui
+	if gui and not gui._be_crew_tab and crew:can_open(gui) then
+		table.insert(options, {
+			text = managers.localization:text("bbm_crew_title"),
+			callback = function()
+				crew:show_slots(gui)
+			end
+		})
+	end
+
 	if BE.AdapterPd2Builder and BE.AdapterPd2Builder:is_available() then
 		table.insert(options, {
 			text = managers.localization:text("bbm_import_build"),

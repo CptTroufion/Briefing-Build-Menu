@@ -8,8 +8,14 @@ dofile(BriefingEnhanced.ModPath .. "lua/outfit/service_outfit_menu.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/outfit/controller_outfit.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/briefing_menu/controller_briefing_menu.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/briefing_menu/view_briefing_button.lua")
+dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/service_crew_loadout.lua")
+dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/service_crew_picker.lua")
+dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/controller_crew_customization.lua")
+dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/view_crew_tab.lua")
 
 local BE = BriefingEnhanced
+local crew = BE.ControllerCrewCustomization
+local crew_tab = BE.ViewCrewTab
 
 BE.HookMissionBriefing = BE.HookMissionBriefing or {}
 
@@ -24,6 +30,11 @@ if not BE.HookMissionBriefing.installed then
 		BE.StateBriefingSession:reset()
 		BE.FactoryBriefingNode:ensure_all()
 		BE.ViewBriefingButton:create(gui)
+		if crew_tab then
+			crew_tab.attach(gui)
+		else
+			crew.gui = gui
+		end
 	end)
 
 	Hooks:PostHook(MissionBriefingGui, "hide", "BriefingBuildMenu_MissionBriefingGui_hide", function(gui)
@@ -39,7 +50,8 @@ if not BE.HookMissionBriefing.installed then
 			gui._fullscreen_panel:set_alpha(0)
 		end
 
-		local keep_background = BE.ServiceSettings:use_briefing_background()
+		local keep_background = not BE.ServiceSettings
+			or BE.ServiceSettings:use_briefing_background()
 		local briefing_hud = managers.hud and managers.hud._hud_mission_briefing
 
 		if not keep_background and briefing_hud and briefing_hud._backdrop then
@@ -47,15 +59,28 @@ if not BE.HookMissionBriefing.installed then
 		end
 	end)
 
-	Hooks:PostHook(MissionBriefingGui, "close", "BriefingBuildMenu_MissionBriefingGui_close", function()
+	Hooks:PostHook(MissionBriefingGui, "close", "BriefingBuildMenu_MissionBriefingGui_close", function(gui)
 		if BE.StateBriefingSession:is_open() then
 			BE.StateBriefingSession:reset()
+		end
+		if crew.gui == gui then
+			crew.gui = nil
 		end
 	end)
 
 	local original_mouse_pressed = Hooks:GetFunction(MissionBriefingGui, "mouse_pressed")
 
 	Hooks:OverrideFunction(MissionBriefingGui, "mouse_pressed", function(gui, button, x, y)
+		local tab = crew_tab and crew_tab.selected(gui)
+		if tab and button == Idstring("0") then
+			local slot, column = tab:cell_at(x, y)
+			if slot then
+				tab:set_focus(slot, column)
+				tab:open_selection(gui)
+				return true
+			end
+		end
+
 		local build_button = BE.ViewBriefingButton:get(gui)
 
 		if build_button and gui._enabled and not gui._displaying_asset and button == Idstring("0") and build_button:inside(x, y) then
@@ -75,6 +100,16 @@ if not BE.HookMissionBriefing.installed then
 
 	Hooks:OverrideFunction(MissionBriefingGui, "mouse_moved", function(gui, x, y)
 		local build_button = BE.ViewBriefingButton:get(gui)
+		local tab = crew_tab and crew_tab.selected(gui)
+		if tab then
+			local slot, column = tab:cell_at(x, y)
+			if slot then
+				BE.ViewBriefingButton:set_highlighted(gui, false)
+				tab:set_focus(slot, column)
+				return true, "link"
+			end
+		end
+
 		local highlighted = build_button
 			and gui._enabled
 			and not gui._displaying_asset
@@ -88,4 +123,17 @@ if not BE.HookMissionBriefing.installed then
 
 		return original_mouse_moved(gui, x, y)
 	end)
+
+	if crew_tab then
+		Hooks:PostHook(MissionBriefingGui, "set_tab", "BriefingEnhanced_Crew_RecordSelection", crew_tab.record_selection)
+		local original_confirm_pressed = Hooks:GetFunction(MissionBriefingGui, "confirm_pressed")
+		Hooks:OverrideFunction(MissionBriefingGui, "confirm_pressed", function(gui)
+			local tab = crew_tab.selected(gui)
+			if tab then
+				tab:open_selection(gui)
+				return true
+			end
+			return original_confirm_pressed(gui)
+		end)
+	end
 end

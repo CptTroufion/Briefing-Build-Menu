@@ -12,6 +12,20 @@ BE.HookOutfit = BE.HookOutfit or {}
 if not BE.HookOutfit.installed then
 	BE.HookOutfit.installed = true
 
+	Hooks:PostHook(BlackMarketGui, "_setup", "BriefingEnhanced_CrewSingleTitle", function(gui)
+		if not gui._data or not gui._data.briefing_enhanced_crew
+			or not alive(gui._title_text) or not alive(gui._fullscreen_panel) then
+			return
+		end
+		local title = gui._title_text:text()
+		for _, child in ipairs(gui._fullscreen_panel:children()) do
+			if child.font_size and child:text() == title then
+				child:stop()
+				child:hide()
+			end
+		end
+	end)
+
 	Hooks:PostHook(BlackMarketGui, "populate_player_styles", "BriefingBuildMenu_BlackMarketGui_populate_player_styles", function(_, data)
 		Service:remove_unsafe_actions(data, { "trd_preview" })
 	end)
