@@ -262,3 +262,7 @@ A read-only summary above YOUR BOT CONFIGURATION shows host bot abilities and bo
 ## Apply briefing background setting to inventory menus
 
 Use Briefing Background also covers weapon inventories, outfits, gloves, masks and crew perk pickers. Leaving a screen restores the panels owned by that transition. The existing setting is reused, without changing unrelated menus or adding dependencies.
+
+## Support MultipleWeaponModRows in briefing workshop
+
+When MultipleWeaponModRows is enabled and initialized, the workshop reads its rows, columns and item height. Invalid or unavailable options fall back to seven columns and one row. Rendering and navigation share the same effective layout; dense grids fit the available area. No 3D workshop or third-party settings write.

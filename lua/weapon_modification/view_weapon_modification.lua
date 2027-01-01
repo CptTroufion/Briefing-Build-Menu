@@ -1,7 +1,6 @@
 BriefingEnhanced = BriefingEnhanced or BriefingBuildMenu or {}
 
 local BE = BriefingEnhanced
-local Constants = BE.ConstantsBriefingEnhanced
 
 BE.ComponentWeaponModification = BE.ComponentWeaponModification or class()
 
@@ -9,9 +8,6 @@ local Component = BE.ComponentWeaponModification
 local FONT = tweak_data.menu.pd2_medium_font
 local LARGE_FONT = tweak_data.menu.pd2_large_font
 local COLORS = tweak_data.screen_colors
-local COLUMNS = Constants.WEAPON_MODIFICATION_COLUMNS
-local ROWS = Constants.WEAPON_MODIFICATION_ROWS
-local PAGE_SIZE = COLUMNS * ROWS
 local STATS_SIDEBAR_MIN_WIDTH = 380
 local STATS_SIDEBAR_WIDTH_RATIO = 0.3
 local STATS_SIDEBAR_MAX_WIDTH_RATIO = 0.4
@@ -68,6 +64,8 @@ function Component:_rebuild()
 	self._action_button = nil
 	self._previous_page_button = nil
 	self._next_page_button = nil
+	self._back_button = nil
+	self._wallet_panel = nil
 
 	local width, height = self._panel:w(), self._panel:h()
 	local margin = 32
@@ -77,6 +75,12 @@ function Component:_rebuild()
 	)
 	local stats_x = width - stats_width - margin
 	local grid_width = stats_x - margin * 2
+	local layout = self._layout
+	local parts = self:_current_parts()
+	self._selected_index = math.clamp(self._selected_index, 1, math.max(1, #parts))
+	self._page_count = math.max(1, math.ceil(#parts / layout.page_size))
+	self._page = math.clamp(math.ceil(self._selected_index / layout.page_size), 1, self._page_count)
+	local footer_top = height - 70
 	local title = self._panel:text({
 		text = managers.localization:text("bbm_blackmarket_title", {
 			WEAPON = upper(self._data.weapon.name)
@@ -104,25 +108,25 @@ function Component:_rebuild()
 
 	fit_text(weapon_name, grid_width)
 
-	local tab_y = math.floor(height * 0.56)
-	local tabs_top = tab_y
+	local tab_y = 0
+	local tab_font_size = math.min(20, math.max(10, grid_width / 30))
 	local tab_x = margin
 	local tab_bottom = tab_y
 
 	for index, part_type in ipairs(self._data.part_types) do
 		local selected = index == self._type_index
 		local label = upper(managers.localization:text("bm_menu_" .. part_type))
-		local estimated_width = string.len(label) * 11 + 18
+		local estimated_width = string.len(label) * tab_font_size * 0.55 + 18
 
 		if tab_x + estimated_width > margin + grid_width then
 			tab_x = margin
-			tab_y = tab_y + 28
+			tab_y = tab_y + math.ceil(tab_font_size * 1.1) + 8
 		end
 
 		local tab = self._panel:text({
 			text = label,
 			font = FONT,
-			font_size = 20,
+			font_size = tab_font_size,
 			color = selected and COLORS.button_stage_2 or COLORS.button_stage_3,
 			x = tab_x,
 			y = tab_y
@@ -135,39 +139,33 @@ function Component:_rebuild()
 		tab_bottom = math.max(tab_bottom, tab:bottom())
 	end
 
-	local content_top = tab_bottom + 14
-	local grid_height = math.min(170, height - content_top - 70)
+	local stats_top = weapon_name:bottom() + 14
+	local details_height = math.min(190, math.max(174, (footer_top - stats_top - tab_bottom - 14) * 0.5))
+	local available = math.max(1, footer_top - stats_top - details_height - tab_bottom - 14)
+	BE.AdapterMultipleWeaponModRows:fit(layout, grid_width, available, height)
+	local tabs_top = math.max(stats_top + details_height,
+		math.min(math.floor(height * 0.56), footer_top - layout.height - tab_bottom - 14))
+	for _, tab in ipairs(self._tabs) do tab:move(0, tabs_top) end
+	local content_top = tabs_top + tab_bottom + 14
+	BE.AdapterMultipleWeaponModRows:fit(layout, grid_width, math.max(1, footer_top - content_top), height)
 
 	self._panel:rect({
-		x = margin - 8,
-		y = tab_y - 5,
-		w = grid_width + 16,
-		h = height - tab_y - 48,
-		color = Color.black,
-		alpha = 0.42,
-		layer = -1
+		x = margin - 8, y = tabs_top - 5, w = grid_width + 16,
+		h = math.max(1, footer_top - tabs_top + 5),
+		color = Color.black, alpha = 0.42, layer = -1
 	})
 
-	local cell_width = (grid_width - 12 * (COLUMNS - 1)) / COLUMNS
-	local cell_height = (grid_height - 12 * (ROWS - 1)) / ROWS
-	local parts = self:_current_parts()
-	local page_count = math.max(1, math.ceil(#parts / PAGE_SIZE))
-
-	self._page_count = page_count
-	self._page = math.clamp(math.ceil(self._selected_index / PAGE_SIZE), 1, page_count)
-
-	local first = (self._page - 1) * PAGE_SIZE + 1
-
-	for visible_index = 1, PAGE_SIZE do
+	local cell_width, cell_height = layout.cell_width, layout.cell_height
+	local first = (self._page - 1) * layout.page_size + 1
+	for visible_index = 1, layout.page_size do
 		local part_index = first + visible_index - 1
 		local part = parts[part_index]
-
 		if part then
-			local column = (visible_index - 1) % COLUMNS
-			local row = math.floor((visible_index - 1) / COLUMNS)
+			local column = (visible_index - 1) % layout.columns
+			local row = math.floor((visible_index - 1) / layout.columns)
 			local cell = self._panel:panel({
-				x = margin + column * (cell_width + 12),
-				y = content_top + row * (cell_height + 12),
+				x = margin + column * (cell_width + layout.gap),
+				y = content_top + row * (cell_height + layout.gap),
 				w = cell_width,
 				h = cell_height
 			})
@@ -180,7 +178,7 @@ function Component:_rebuild()
 
 			local icon = get_part_icon(part.id)
 
-			if DB:has(Idstring("texture"), Idstring(icon)) then
+			if cell_height >= 72 and DB:has(Idstring("texture"), Idstring(icon)) then
 				local icon_x = 8
 				local icon_y = 8
 				local icon_width = cell:w() - 16
@@ -198,12 +196,12 @@ function Component:_rebuild()
 			cell:text({
 				text = upper(part.name),
 				font = FONT,
-				font_size = 17,
+				font_size = math.min(17, cell_height * 0.35),
 				color = selected and COLORS.button_stage_2 or COLORS.text,
-				x = 8,
-				y = cell:h() - 48,
-				w = cell:w() - 16,
-				h = 24,
+				x = math.min(8, cell_width * 0.1),
+				y = math.max(0, cell:h() - 48),
+				w = math.max(1, cell:w() - math.min(16, cell_width * 0.2)),
+				h = math.min(24, cell_height * 0.5),
 				wrap = false,
 				ellipsis = true
 			})
@@ -213,18 +211,19 @@ function Component:_rebuild()
 			cell:text({
 				text = managers.localization:text(status_id),
 				font = FONT,
-				font_size = 15,
+				font_size = math.min(15, cell_height * 0.3),
 				color = status_color,
-				x = 8,
-				y = cell:h() - 25,
-				w = cell:w() - 16,
-				h = 20
+				x = math.min(8, cell_width * 0.1),
+				y = math.max(cell_height * 0.5, cell:h() - 25),
+				w = math.max(1, cell:w() - math.min(16, cell_width * 0.2)),
+				h = math.min(20, cell_height * 0.5)
 			})
 
 			self._cells[part_index] = cell
 		end
 	end
 
+	local page_count = self._page_count
 	self._previous_page_button = self._panel:text({
 		text = managers.localization:text("bbm_previous_page"),
 		font = FONT,
@@ -268,11 +267,10 @@ function Component:_rebuild()
 	})
 	fit_text(cash)
 
-	local stats_top = weapon_name:bottom() + 14
 	local stats_height = math.max(0, tabs_top - stats_top - 12)
-
 	self:_draw_part_details(margin, stats_top, grid_width, stats_height)
-	self:_draw_weapon_stats(stats_x, 18, stats_width, height - 72)
+	self:_draw_weapon_stats(stats_x, 18, stats_width, math.max(0, footer_top - 18))
+
 end
 
 function Component:_draw_part_details(x, y, width, height)

@@ -18,6 +18,7 @@ function Component:init(ws, fullscreen_ws, node)
 	self._fullscreen_ws = fullscreen_ws
 	self._node = node
 	local component_data = node:parameters().menu_component_data or {}
+	self._layout = BE.AdapterMultipleWeaponModRows:get_layout()
 
 	self._category = component_data.category or "primaries"
 	self._slot = component_data.slot
@@ -134,7 +135,7 @@ end
 
 function Component:_change_page(direction)
 	local parts = self:_current_parts()
-	local page_count = math.max(1, math.ceil(#parts / PAGE_SIZE))
+	local page_count = math.max(1, math.ceil(#parts / self._layout.page_size))
 	local target_page = math.clamp(self._page + direction, 1, page_count)
 
 	if target_page == self._page then
@@ -142,9 +143,9 @@ function Component:_change_page(direction)
 		return true
 	end
 
-	local position_on_page = (self._selected_index - 1) % PAGE_SIZE
-	local first_index = (target_page - 1) * PAGE_SIZE + 1
-	local last_index = math.min(target_page * PAGE_SIZE, #parts)
+	local position_on_page = (self._selected_index - 1) % self._layout.page_size
+	local first_index = (target_page - 1) * self._layout.page_size + 1
+	local last_index = math.min(target_page * self._layout.page_size, #parts)
 	local target_index = math.min(first_index + position_on_page, last_index)
 
 	self:_select(target_index)
@@ -165,17 +166,17 @@ function Component:move_right()
 end
 
 function Component:move_up()
-	if self._selected_index <= COLUMNS then
+	if self._selected_index <= self._layout.columns then
 		return self:_change_type(-1)
 	end
 
-	self:_select(self._selected_index - COLUMNS)
+	self:_select(self._selected_index - self._layout.columns)
 
 	return true
 end
 
 function Component:move_down()
-	self:_select(self._selected_index + COLUMNS)
+	self:_select(self._selected_index + self._layout.columns)
 
 	return true
 end
