@@ -73,6 +73,6 @@ Hooks:Add("LocalizationManagerPostInit", "BriefingBuildMenu_LocalizationManagerP
 		bbm_options_title = "BRIEFING ENHANCED",
 		bbm_options_description = "Configure Briefing Enhanced.",
 		bbm_option_briefing_background_title = "USE BRIEFING BACKGROUND",
-		bbm_option_briefing_background_description = "Keep the briefing background behind Skills and Perk Decks. Disable to hide it behind these screens."
+		bbm_option_briefing_background_description = "Keep the briefing background behind Skills, Perk Decks, and the weapon, outfit, glove, mask, Crew Boost and Crew Ability menus. Disable to hide the briefing behind these screens."
 	})
 end)

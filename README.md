@@ -258,3 +258,7 @@ Locked Crew Abilities and Crew Boosts can be purchased with Continental Coins th
 ## Add host bot bonus summary
 
 A read-only summary above YOUR BOT CONFIGURATION shows host bot abilities and boosts. Existing native synchronized bots need no host mod; the initial-briefing fallback requires a compatible host. Empty and unavailable states are distinct; transitions clear stale data. No new setting, save or dependency.
+
+## Apply briefing background setting to inventory menus
+
+Use Briefing Background also covers weapon inventories, outfits, gloves, masks and crew perk pickers. Leaving a screen restores the panels owned by that transition. The existing setting is reused, without changing unrelated menus or adding dependencies.

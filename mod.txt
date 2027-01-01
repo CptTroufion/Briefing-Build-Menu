@@ -90,6 +90,10 @@
 		{
 			"hook_id" : "lib/managers/menumanager",
 			"script_path" : "lua/settings/hook_mod_options.lua"
+		},
+		{
+			"hook_id" : "lib/managers/menu/menucomponentmanager",
+			"script_path" : "lua/briefing_menu/hook_inventory_background.lua"
 		}
 	]
 }
