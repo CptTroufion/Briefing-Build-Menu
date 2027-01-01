@@ -226,3 +226,7 @@ La liste détaillée de la version **1.10.2** se trouve dans la section anglaise
 ## Credits
 
 Créé par **CptTroufion**.
+
+## Fix invalid weapon workshop colors
+
+Use the vanilla friend_color with a text fallback. No setting, dependency or transaction change. Palette checks use the real vanilla key.

@@ -74,7 +74,7 @@ end
 
 function Component:_get_part_status(part)
 	if part.equipped then
-		return "bbm_part_equipped", COLORS.friend
+		return "bbm_part_equipped", (COLORS.friend_color or COLORS.text)
 	elseif part.type_locked then
 		return "bbm_part_locked", COLORS.important_1
 	elseif part.achievement_locked then

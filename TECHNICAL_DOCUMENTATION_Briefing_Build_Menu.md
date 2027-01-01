@@ -1494,3 +1494,7 @@ rg -n "BriefingBuildMenu_|bbm_" "Briefing Build Menu/lua"
 ```
 
 Les tests en jeu restent obligatoires : les contrôles statiques ne reproduisent pas le cycle de vie des menus Diesel.
+
+## Fix invalid weapon workshop colors
+
+Use the vanilla friend_color with a text fallback. No setting, dependency or transaction change. Palette checks use the real vanilla key.

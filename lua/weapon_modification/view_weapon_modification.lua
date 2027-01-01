@@ -97,7 +97,7 @@ function Component:_rebuild()
 		)),
 		font = FONT,
 		font_size = 22,
-		color = COLORS.friend,
+		color = (COLORS.friend_color or COLORS.text),
 		x = margin,
 		y = title:bottom() + 2
 	})
@@ -262,7 +262,7 @@ function Component:_rebuild()
 		text = managers.experience:cash_string(managers.money:total()),
 		font = FONT,
 		font_size = 18,
-		color = COLORS.friend,
+		color = (COLORS.friend_color or COLORS.text),
 		x = self._next_page_button:right() + 30,
 		y = height - 38
 	})
@@ -372,7 +372,7 @@ function Component:_draw_part_details(x, y, width, height)
 		text = managers.localization:text("bbm_detection_risk", { RISK = detection_risk }),
 		font = FONT,
 		font_size = 21,
-		color = COLORS.friend,
+		color = (COLORS.friend_color or COLORS.text),
 		x = information_x + padding,
 		y = 82,
 		w = information_width - padding * 2,
@@ -415,7 +415,7 @@ function Component:_draw_weapon_stats(x, y, width, height)
 		text = managers.localization:text("bbm_weapon_stats"),
 		font = LARGE_FONT,
 		font_size = 28,
-		color = COLORS.friend,
+		color = (COLORS.friend_color or COLORS.text),
 		x = 14,
 		y = 8,
 		w = width - 28,
