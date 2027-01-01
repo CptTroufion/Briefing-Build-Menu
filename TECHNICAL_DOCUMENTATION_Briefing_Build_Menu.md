@@ -1522,3 +1522,7 @@ The host can choose each bot character or Automatic in BOTS. Choices last for th
 ## Add bot perk purchases from briefing
 
 Locked Crew Abilities and Crew Boosts can be purchased with Continental Coins through the native price confirmation. Equip separately after purchase; existing assignment transfers are preserved. No new economy or persistence layer.
+
+## Add host bot bonus summary
+
+A read-only summary above YOUR BOT CONFIGURATION shows host bot abilities and boosts. Existing native synchronized bots need no host mod; the initial-briefing fallback requires a compatible host. Empty and unavailable states are distinct; transitions clear stale data. No new setting, save or dependency.

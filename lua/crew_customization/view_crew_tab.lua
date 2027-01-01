@@ -32,6 +32,64 @@ local function add_icon(panel, icon, max_height)
 	bitmap:set_center(panel:w() / 2, max_height / 2 + 2)
 end
 
+function ViewCrewTab:draw_host_perks(panel, font_size)
+	local source = BE.ServiceCrewHostPerks
+	local state = source:current()
+	self._host_perks_generation = source.generation
+	self._host_perks_signature = source.signature
+	local line_height = font_size * 0.85
+	local title = state and "bbm_crew_host_perks" or "bbm_crew_host_perks_unavailable"
+	add_text(panel, {
+		w = panel:w(), h = line_height, font_size = font_size * 0.7,
+		text = managers.localization:text(title)
+	})
+	if not state then
+		return line_height * 3 + 8
+	end
+	local has_perks = false
+	for slot = 1, state.count do
+		has_perks = has_perks or state.slots[slot].ability or state.slots[slot].skill
+	end
+	if not has_perks then
+		add_text(panel, {
+			y = line_height, w = panel:w(), h = line_height, font_size = font_size * 0.65,
+			text = managers.localization:text("bbm_crew_host_perks_empty")
+		})
+		return line_height * 3 + 8
+	end
+	for row, field in ipairs({ "ability", "skill" }) do
+		local definitions = field == "ability" and tweak_data.upgrades.crew_ability_definitions
+			or tweak_data.upgrades.crew_skill_definitions
+		local label_width = math.min(panel:w() * 0.24, font_size * 5)
+		add_text(panel, {
+			y = row * line_height, w = label_width, h = line_height, font_size = font_size * 0.65,
+			text = managers.localization:text(field == "ability" and "bbm_crew_ability" or "bbm_crew_boost")
+		})
+		for slot = 1, state.count do
+			local id = state.slots[slot][field]
+			local definition = id and definitions[id]
+			local width = (panel:w() - label_width) / 3
+			local cell = panel:panel({ x = label_width + (slot - 1) * width, y = row * line_height, w = width - 4, h = line_height })
+			local name = definition and managers.localization:text(definition.name_id) or managers.localization:text("bbm_crew_empty")
+			local icon = definition and crew:icon(slot, { id = field, perk = true }, { hud_icon = definition.icon })
+			local icon_width = icon and line_height or 0
+			if icon then
+				local holder = cell:panel({ w = icon_width, h = line_height })
+				add_icon(holder, icon, line_height - 4)
+			end
+			local label = add_text(cell, {
+				x = icon_width, w = cell:w() - icon_width, h = line_height,
+				font_size = font_size * 0.65, text = name
+			})
+			local _, _, text_width = label:text_rect()
+			if text_width > label:w() then
+				label:set_font_size(font_size * 0.65 * label:w() / text_width)
+			end
+		end
+	end
+	return line_height * 3 + 8
+end
+
 function ViewCrewTab:refresh()
 	if not alive(self._panel) or not crew:is_available() then
 		return
@@ -45,8 +103,14 @@ function ViewCrewTab:refresh()
 	self._cells = {}
 
 	local font_size = tweak_data.menu.pd2_small_font_size
-	local summary_height = 0
+	local summary_height = math.ceil(font_size * 2.55 + 8)
 	local focus_color = tweak_data.screen_colors.button_stage_2
+	local summary = grid:panel({ name = "host_perks_frame", w = grid:w(), h = summary_height - 4 })
+	summary:rect({ w = summary:w(), h = 1, color = focus_color })
+	summary:rect({ y = summary:h() - 1, w = summary:w(), h = 1, color = focus_color })
+	summary:rect({ w = 1, h = summary:h(), color = focus_color })
+	summary:rect({ x = summary:w() - 1, w = 1, h = summary:h(), color = focus_color })
+	self:draw_host_perks(summary:panel({ x = 5, y = 2, w = summary:w() - 10, h = summary:h() - 4 }), font_size)
 	local title_height = math.ceil(font_size * 0.95) + 4
 	add_text(grid, {
 		name = "crew_configuration_title", y = summary_height,

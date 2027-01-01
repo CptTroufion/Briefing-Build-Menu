@@ -11,6 +11,7 @@ dofile(BriefingEnhanced.ModPath .. "lua/briefing_menu/view_briefing_button.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/service_crew_characters.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/service_crew_character_sync.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/service_crew_loadout.lua")
+dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/service_crew_host_perks.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/service_crew_picker.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/controller_crew_customization.lua")
 dofile(BriefingEnhanced.ModPath .. "lua/crew_customization/view_crew_tab.lua")
@@ -131,8 +132,11 @@ if not BE.HookMissionBriefing.installed then
 		Hooks:PostHook(MissionBriefingGui, "update", "BriefingEnhanced_CrewCharactersUpdate", function(gui, t)
 			local sync = BE.ServiceCrewCharacterSync
 			sync:update(t)
+			local perks = BE.ServiceCrewHostPerks
+			perks:update(t)
 			local tab = crew_tab.selected(gui)
-			if tab and (tab._character_generation ~= sync.generation or tab._character_revision ~= sync.last_revision) then
+			if tab and (tab._character_generation ~= sync.generation or tab._character_revision ~= sync.last_revision
+				or tab._host_perks_generation ~= perks.generation or tab._host_perks_signature ~= perks.signature) then
 				tab:refresh()
 			end
 		end)
