@@ -34,6 +34,9 @@ local function card_data(index, category, position, choice)
 	end
 	if not choice.unlocked then
 		card.lock_texture = "guis/textures/pd2/lock_incompatible"
+		if category.perk and choice.id then
+			card.buttons = { "ci_unlock" }
+		end
 	end
 	if not icon then
 		card.mid_text = {
@@ -102,6 +105,17 @@ function picker:create_node(index, category, on_select)
 			if gui and gui._data and gui._data.briefing_enhanced_crew and choice and choice.unlocked then
 				on_select(choice, gui)
 			end
+		end,
+		ci_unlock = function(card, gui)
+			local choice = card and card.crew_choice
+			if category.perk and choice and choice.id and gui and gui._data and gui._data.briefing_enhanced_crew
+				and not managers.blackmarket:is_crew_item_unlocked(choice.id) then
+				gui:buy_crew_item_callback({
+					name = choice.id,
+					name_localized = choice.label,
+					category = category.id
+				})
+			end
 		end
 	}
 	data.custom_update_text_info = function(card, lines)
@@ -110,7 +124,9 @@ function picker:create_node(index, category, on_select)
 			lines[1].text = choice.slot and text("bbm_crew_inventory_slot", { ITEM = choice.label, SLOT = choice.slot }) or choice.label
 			lines[2].text = choice.description or ""
 			if not choice.unlocked then
-				lines[3].text = text("bbm_crew_locked")
+				lines[3].text = category.perk and text("menu_data_crew_item_unlock_cost", {
+					cost = managers.blackmarket:crew_item_cost(choice.id)
+				}) or text("bbm_crew_locked")
 			elseif choice.equipped then
 				lines[3].text = text("bbm_part_equipped")
 			elseif choice.assigned then

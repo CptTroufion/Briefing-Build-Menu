@@ -250,3 +250,7 @@ Open BOTS next to SOUNDTRACK, or BUILD > BOTS if the tab cannot fit. Edit three 
 ## Add host-controlled bot character selection
 
 The host can choose each bot character or Automatic in BOTS. Choices last for the lobby and synchronize to compatible clients. Existing gear is preserved; unmodded peers can still join. Native spawn hooks are installed with the feature; no new setting.
+
+## Add bot perk purchases from briefing
+
+Locked Crew Abilities and Crew Boosts can be purchased with Continental Coins through the native price confirmation. Equip separately after purchase; existing assignment transfers are preserved. No new economy or persistence layer.
